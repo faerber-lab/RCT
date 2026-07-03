@@ -1,0 +1,904 @@
+# Declarative experiment list for paper.
+# Read by gen_experiments.py which emits one slurm script per experiment.
+#
+# Step 4 scope: cross-domain transfer matrix
+#   - Split:      material-holdout K=20 diverse
+#   - Annotation: union(wang, shuo) for both train and test
+#   - 7 trainings (3 already in plan + 4 new) -> per-dataset eval on S/H/R
+#   - D additionally reports combined-pool S+H eval to reproduce README 81.22%
+#
+# Resulting matrix (filled per metric, tac<->vis and tac<->text):
+#   train ↓        | eval S | eval H | eval R(union) | combined-pool note
+#   A: SSVTP       |   in   |  cross |    cross      |
+#   B: HCT         |  cross |   in   |    cross      |
+#   C: RCT         |  cross |  cross |     in        |
+#   AB: S+H (= D)  |   in   |   in   |    cross      | + "ssvtp hct" combined -> README 81.22%
+#   AC: S+R        |   in   |  cross |     in        |
+#   BC: H+R        |  cross |   in   |     in        |
+#   ABC: S+H+R (= E)|  in   |   in   |     in        |
+
+defaults:
+  repo_dir: /path/to/workspace/paper/code/tvl/tvl_enc
+  data_dir: /path/to/workspace/paper/dataset/TVL-revise/tvl_dataset
+  venv_path: /path/to/workspace/TVL-dataset/tvl/tvl_env
+  output_root: /path/to/workspace/paper/outputs
+
+  # slurm resources
+  time: "12:00:00"          # baseline ran ~9h; 12h leaves safety margin
+  cpus: 12
+  mem_per_cpu: 15G
+
+  # training hyperparams (match step 1)
+  batch_size: 256
+  epochs: 200
+  warmup_epochs: 10
+  blr: 1.5e-4
+  tactile_model: vit_base_patch16_224
+
+  # RCT data: union of wang + shuo annotations, material-holdout K=20
+  rct_train_csv: train_matholdout_K20_union.csv
+  rct_test_csv: test_matholdout_K20_union.csv
+
+  similarity_thres: "0.6356450319 0.8591097295 0.8927201033 0.9208499491"
+
+experiments:
+  # ---- AB = D: TVL baseline (Step 1 already trained). Eval-only. ----
+  - name: D_tvl_baseline_eval
+    datasets: [ssvtp, hct]
+    eval_on: [ssvtp, hct, rct]
+    eval_combined_pools:
+      - "ssvtp hct"           # reproduce README 81.22% / 30.85% (combined pool)
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/tvl_baseline_orig-3548134/tvl_vitbase_baseline/checkpoint-acc1.pth
+    time: "02:00:00"
+
+  # ---- D retrain: fresh TVL baseline training (SSVTP+HCT, 200 ep) ----
+  # Step 1 ckpt is known-broken (anomalously low). Retrain from scratch using
+  # the same recipe as the upstream TVL paper. Auto-evals on SSVTP/HCT/RCT +
+  # combined-pool. Target: reproduce TVL paper's 81.22% combined-pool tac-vis.
+  - name: D_tvl_baseline_retrain
+    datasets: [ssvtp, hct]
+    eval_on: [ssvtp, hct, rct]
+    eval_combined_pools:
+      - "ssvtp hct"
+
+  # ---- ABC = E: TVL + RCT (negative-transfer main result) ----
+  - name: E_tvl_plus_rct_union
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]   # ~7%/72%/20% effective contribution (size-weighted)
+
+  # ---- C: RCT only ----
+  - name: C_rct_only_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+
+  # ---- A: SSVTP only (single-source baseline) ----
+  - name: A_ssvtp_only
+    datasets: [ssvtp]
+    eval_on: [ssvtp, hct, rct]
+
+  # ---- B: HCT only (single-source baseline) ----
+  - name: B_hct_only
+    datasets: [hct]
+    eval_on: [ssvtp, hct, rct]
+
+  # ---- AC: SSVTP + RCT (drop HCT ablation) ----
+  - name: AC_ssvtp_plus_rct_union
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.18]       # balances ~4K SSVTP + ~4K RCT per epoch
+
+  # ---- BC: HCT + RCT (drop SSVTP ablation) ----
+  - name: BC_hct_plus_rct_union
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.5]        # ~20K HCT + ~11K RCT per epoch (size-weighted)
+
+  # ====== Step 5: RCT trained on top-5 deepest frames per trajectory ======
+  # Same 4 RCT-using experiments above, but with train_matholdout_K20_union_deep5
+  # (7.5K rows, 3x smaller). Eval against BOTH the original and deep5 test sets
+  # so we can compare paired across iterations.
+
+  - name: E_tvl_plus_rct_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_matholdout_K20_union_deep5.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+    rct_eval_csvs:
+      - test_matholdout_K20_union.csv         # paired with E_tvl_plus_rct_union
+      - test_matholdout_K20_union_deep5.csv
+
+  - name: C_rct_only_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_deep5.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+    rct_eval_csvs:
+      - test_matholdout_K20_union.csv
+      - test_matholdout_K20_union_deep5.csv
+
+  - name: AC_ssvtp_plus_rct_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.57]          # ~4K SSVTP + ~4.3K RCT(deep5)
+    rct_train_csv: train_matholdout_K20_union_deep5.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+    rct_eval_csvs:
+      - test_matholdout_K20_union.csv
+      - test_matholdout_K20_union_deep5.csv
+
+  - name: BC_hct_plus_rct_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 1.0]           # ~20K HCT + ~7.5K RCT(deep5)
+    rct_train_csv: train_matholdout_K20_union_deep5.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+    rct_eval_csvs:
+      - test_matholdout_K20_union.csv
+      - test_matholdout_K20_union_deep5.csv
+
+  # ====== Phase D1: TVL-style random 1% test split ======
+  # Pool all union rows (29K total) -> random 1% test, rest train. Material
+  # AND trajectory leakage on purpose -> reproduces TVL's own SSVTP/HCT test
+  # protocol. Numbers from these runs are the "TVL-protocol comparable"
+  # reference, NOT generalization measurements (cf. material-holdout runs).
+
+  - name: E_tvl_plus_rct_random1pct
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_random1pct_union.csv
+    rct_test_csv: test_random1pct_union.csv
+
+  - name: C_rct_only_random1pct
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_random1pct_union.csv
+    rct_test_csv: test_random1pct_union.csv
+
+  - name: E_tvl_plus_rct_random1pct_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_random1pct_union_deep5.csv
+    rct_test_csv: test_random1pct_union_deep5.csv
+
+  - name: C_rct_only_random1pct_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_random1pct_union_deep5.csv
+    rct_test_csv: test_random1pct_union_deep5.csv
+
+  # ====== Phase D / Idea 5: category-disjoint holdout ======
+  # Hold out ALL materials of one top_category as test, train on the rest.
+  # Tests cross-category generalization: "can model trained on Plastic +
+  # Paper + Textiles identify Metal?" Material AND category disjoint.
+  # 4 categories x {C-only, E-multi-source} x {orig, deep5} = 16 runs.
+
+  # ---- Metal holdout (20 mats / 5.7K samples in test) ----
+  - name: C_rct_only_holdcat_Metal
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Metal.csv
+    rct_test_csv: test_holdcat_Metal.csv
+
+  - name: C_rct_only_holdcat_Metal_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Metal_deep5.csv
+    rct_test_csv: test_holdcat_Metal_deep5.csv
+
+  - name: E_tvl_plus_rct_holdcat_Metal
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Metal.csv
+    rct_test_csv: test_holdcat_Metal.csv
+
+  - name: E_tvl_plus_rct_holdcat_Metal_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Metal_deep5.csv
+    rct_test_csv: test_holdcat_Metal_deep5.csv
+
+  # ---- Plastic_Rubber holdout (32 mats / 7.5K samples in test) ----
+  - name: C_rct_only_holdcat_Plastic_Rubber
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Plastic_Rubber.csv
+    rct_test_csv: test_holdcat_Plastic_Rubber.csv
+
+  - name: C_rct_only_holdcat_Plastic_Rubber_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Plastic_Rubber_deep5.csv
+    rct_test_csv: test_holdcat_Plastic_Rubber_deep5.csv
+
+  - name: E_tvl_plus_rct_holdcat_Plastic_Rubber
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Plastic_Rubber.csv
+    rct_test_csv: test_holdcat_Plastic_Rubber.csv
+
+  - name: E_tvl_plus_rct_holdcat_Plastic_Rubber_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Plastic_Rubber_deep5.csv
+    rct_test_csv: test_holdcat_Plastic_Rubber_deep5.csv
+
+  # ---- Paper_Cardboard holdout (45 mats / 9.8K samples in test) ----
+  - name: C_rct_only_holdcat_Paper_Cardboard
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Paper_Cardboard.csv
+    rct_test_csv: test_holdcat_Paper_Cardboard.csv
+
+  - name: C_rct_only_holdcat_Paper_Cardboard_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Paper_Cardboard_deep5.csv
+    rct_test_csv: test_holdcat_Paper_Cardboard_deep5.csv
+
+  - name: E_tvl_plus_rct_holdcat_Paper_Cardboard
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Paper_Cardboard.csv
+    rct_test_csv: test_holdcat_Paper_Cardboard.csv
+
+  - name: E_tvl_plus_rct_holdcat_Paper_Cardboard_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Paper_Cardboard_deep5.csv
+    rct_test_csv: test_holdcat_Paper_Cardboard_deep5.csv
+
+  # ---- Textiles_Leather holdout (10 mats / 2.4K samples in test) ----
+  - name: C_rct_only_holdcat_Textiles_Leather
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Textiles_Leather.csv
+    rct_test_csv: test_holdcat_Textiles_Leather.csv
+
+  - name: C_rct_only_holdcat_Textiles_Leather_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdcat_Textiles_Leather_deep5.csv
+    rct_test_csv: test_holdcat_Textiles_Leather_deep5.csv
+
+  - name: E_tvl_plus_rct_holdcat_Textiles_Leather
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Textiles_Leather.csv
+    rct_test_csv: test_holdcat_Textiles_Leather.csv
+
+  - name: E_tvl_plus_rct_holdcat_Textiles_Leather_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdcat_Textiles_Leather_deep5.csv
+    rct_test_csv: test_holdcat_Textiles_Leather_deep5.csv
+
+  # ====== Phase Idea 2: smaller K material-holdout (1-5% test) ======
+  # K=20 holdout was 20% of train (4947 test) — RCT test pool >> SSVTP (46) /
+  # HCT (356). Shrink K to 2 (~470 test, ~2%) and K=5 (~1175, ~5%) to make
+  # pool sizes comparable, freeing up ~5K samples to expand train (still
+  # material-disjoint). All 4 RCT-using training types repeated.
+
+  # ---- K=2 (test ~470, train ~28K) ----
+  - name: C_rct_only_K2
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K2_union.csv
+    rct_test_csv: test_matholdout_K2_union.csv
+
+  - name: C_rct_only_K2_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K2_union_deep5.csv
+    rct_test_csv: test_matholdout_K2_union_deep5.csv
+
+  - name: AC_ssvtp_plus_rct_K2
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.14]                 # ~4K SSVTP + ~4K RCT(K2)
+    rct_train_csv: train_matholdout_K2_union.csv
+    rct_test_csv: test_matholdout_K2_union.csv
+
+  - name: AC_ssvtp_plus_rct_K2_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.45]                 # ~4K SSVTP + ~4K RCT(K2_deep5)
+    rct_train_csv: train_matholdout_K2_union_deep5.csv
+    rct_test_csv: test_matholdout_K2_union_deep5.csv
+
+  - name: BC_hct_plus_rct_K2
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.4]                  # ~20K HCT + ~11K RCT(K2)
+    rct_train_csv: train_matholdout_K2_union.csv
+    rct_test_csv: test_matholdout_K2_union.csv
+
+  - name: BC_hct_plus_rct_K2_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.85]                 # ~20K HCT + ~7.6K RCT(K2_deep5)
+    rct_train_csv: train_matholdout_K2_union_deep5.csv
+    rct_test_csv: test_matholdout_K2_union_deep5.csv
+
+  - name: E_tvl_plus_rct_K2
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_matholdout_K2_union.csv
+    rct_test_csv: test_matholdout_K2_union.csv
+
+  - name: E_tvl_plus_rct_K2_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_matholdout_K2_union_deep5.csv
+    rct_test_csv: test_matholdout_K2_union_deep5.csv
+
+  # ---- K=5 (test ~1175, train ~28K) ----
+  - name: C_rct_only_K5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K5_union.csv
+    rct_test_csv: test_matholdout_K5_union.csv
+
+  - name: C_rct_only_K5_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K5_union_deep5.csv
+    rct_test_csv: test_matholdout_K5_union_deep5.csv
+
+  - name: AC_ssvtp_plus_rct_K5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.14]
+    rct_train_csv: train_matholdout_K5_union.csv
+    rct_test_csv: test_matholdout_K5_union.csv
+
+  - name: AC_ssvtp_plus_rct_K5_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.46]
+    rct_train_csv: train_matholdout_K5_union_deep5.csv
+    rct_test_csv: test_matholdout_K5_union_deep5.csv
+
+  - name: BC_hct_plus_rct_K5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.4]
+    rct_train_csv: train_matholdout_K5_union.csv
+    rct_test_csv: test_matholdout_K5_union.csv
+
+  - name: BC_hct_plus_rct_K5_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.87]
+    rct_train_csv: train_matholdout_K5_union_deep5.csv
+    rct_test_csv: test_matholdout_K5_union_deep5.csv
+
+  - name: E_tvl_plus_rct_K5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_matholdout_K5_union.csv
+    rct_test_csv: test_matholdout_K5_union.csv
+
+  - name: E_tvl_plus_rct_K5_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_matholdout_K5_union_deep5.csv
+    rct_test_csv: test_matholdout_K5_union_deep5.csv
+
+  # ====== Phase Idea 3a/3b: axis-disjoint holdout (position / DIGIT) ======
+  # Hold out an entire position or DIGIT/sensor as test. Materials still
+  # overlap (4-axis ablation: material/category/position/DIGIT).
+  #   3a: hold position 5 (edge of well-sampled positions 1-5; test ~3.5K)
+  #   3b: hold sensor 3 (only 3 DIGITs → test ~9.6K = 33%, unavoidable)
+
+  # ---- 3a: position 5 holdout ----
+  - name: C_rct_only_holdpos_p5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdpos_p5_union.csv
+    rct_test_csv: test_holdpos_p5_union.csv
+
+  - name: C_rct_only_holdpos_p5_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holdpos_p5_union_deep5.csv
+    rct_test_csv: test_holdpos_p5_union_deep5.csv
+
+  - name: AC_ssvtp_plus_rct_holdpos_p5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.18]
+    rct_train_csv: train_holdpos_p5_union.csv
+    rct_test_csv: test_holdpos_p5_union.csv
+
+  - name: AC_ssvtp_plus_rct_holdpos_p5_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.57]
+    rct_train_csv: train_holdpos_p5_union_deep5.csv
+    rct_test_csv: test_holdpos_p5_union_deep5.csv
+
+  - name: BC_hct_plus_rct_holdpos_p5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.5]
+    rct_train_csv: train_holdpos_p5_union.csv
+    rct_test_csv: test_holdpos_p5_union.csv
+
+  - name: BC_hct_plus_rct_holdpos_p5_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 1.0]
+    rct_train_csv: train_holdpos_p5_union_deep5.csv
+    rct_test_csv: test_holdpos_p5_union_deep5.csv
+
+  - name: E_tvl_plus_rct_holdpos_p5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdpos_p5_union.csv
+    rct_test_csv: test_holdpos_p5_union.csv
+
+  - name: E_tvl_plus_rct_holdpos_p5_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holdpos_p5_union_deep5.csv
+    rct_test_csv: test_holdpos_p5_union_deep5.csv
+
+  # ---- 3b: DIGIT (sensor) 3 holdout ----
+  - name: C_rct_only_holddigit_d3
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holddigit_d3_union.csv
+    rct_test_csv: test_holddigit_d3_union.csv
+
+  - name: C_rct_only_holddigit_d3_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_holddigit_d3_union_deep5.csv
+    rct_test_csv: test_holddigit_d3_union_deep5.csv
+
+  - name: AC_ssvtp_plus_rct_holddigit_d3
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.18]
+    rct_train_csv: train_holddigit_d3_union.csv
+    rct_test_csv: test_holddigit_d3_union.csv
+
+  - name: AC_ssvtp_plus_rct_holddigit_d3_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [1.0, 0.57]
+    rct_train_csv: train_holddigit_d3_union_deep5.csv
+    rct_test_csv: test_holddigit_d3_union_deep5.csv
+
+  - name: BC_hct_plus_rct_holddigit_d3
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 0.5]
+    rct_train_csv: train_holddigit_d3_union.csv
+    rct_test_csv: test_holddigit_d3_union.csv
+
+  - name: BC_hct_plus_rct_holddigit_d3_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.5, 1.0]
+    rct_train_csv: train_holddigit_d3_union_deep5.csv
+    rct_test_csv: test_holddigit_d3_union_deep5.csv
+
+  - name: E_tvl_plus_rct_holddigit_d3
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holddigit_d3_union.csv
+    rct_test_csv: test_holddigit_d3_union.csv
+
+  - name: E_tvl_plus_rct_holddigit_d3_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    importance_sampling: [0.4, 0.4, 0.2]
+    rct_train_csv: train_holddigit_d3_union_deep5.csv
+    rct_test_csv: test_holddigit_d3_union_deep5.csv
+
+  # ====== Phase Idea 4: single-DIGIT vs multi-DIGIT training ======
+  # Train RCT on data from only ONE DIGIT (1/3 of total RCT data each).
+  # Eval on the full K=20 union test (covers all 3 DIGITs).
+  # Compare against C_rct_only_union (multi-DIGIT trained, same eval pool):
+  # does sensor diversity at train time improve generalization?
+
+  - name: C_rct_only_d1only
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d1only.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+
+  - name: C_rct_only_d2only
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d2only.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+
+  - name: C_rct_only_d3only
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d3only.csv
+    rct_test_csv: test_matholdout_K20_union.csv
+
+  - name: C_rct_only_d1only_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d1only_deep5.csv
+    rct_test_csv: test_matholdout_K20_union_deep5.csv
+
+  - name: C_rct_only_d2only_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d2only_deep5.csv
+    rct_test_csv: test_matholdout_K20_union_deep5.csv
+
+  - name: C_rct_only_d3only_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_union_d3only_deep5.csv
+    rct_test_csv: test_matholdout_K20_union_deep5.csv
+
+  # ====== Combined-pool eval for README 81.22% reproduction ======
+  # E_union and E_deep5 are the multi-source ckpts most likely to give
+  # SSVTP+HCT combined-pool numbers comparable to README's 81.22%.
+  # Step 1's D ckpt is known-broken (gave 0.87%), so we use these new ckpts
+  # as the "real" baseline reproductions.
+
+  - name: combined_E_tvl_plus_rct_union
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/E_tvl_plus_rct_union-3551526/tvl_vitbase_E_tvl_plus_rct_union/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"     # README 81.22% / 30.85% target
+    time: "01:30:00"
+
+  - name: combined_E_tvl_plus_rct_deep5
+    datasets: [ssvtp, hct, rct]
+    eval_on: [ssvtp, hct, rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/E_tvl_plus_rct_deep5-3551528/tvl_vitbase_E_tvl_plus_rct_deep5/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"     # same target
+    time: "01:30:00"
+
+  # ---- Combined-pool eval for A/B/C/AC/BC + new D baseline ----
+  # Fills combined_pool.md table. Eval-only (uses each model's existing ckpt).
+  # Light resources: 8 CPU, 8G total memory (1G/cpu).
+
+  - name: D_repro_eval
+    datasets: [ssvtp, hct]
+    eval_on: [ssvtp, hct, rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/TVL-dataset/tvl/outputs/tvl_base_repro-3443684/vit_base_patch16_224/hct_ssvtp_ssvtpv1_hctv1-3443684/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:30:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_A_ssvtp_only
+    datasets: [ssvtp]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/A_ssvtp_only-3551521/tvl_vitbase_A_ssvtp_only/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_B_hct_only
+    datasets: [hct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/B_hct_only-3551522/tvl_vitbase_B_hct_only/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_C_rct_only_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_union-3551523/tvl_vitbase_C_rct_only_union/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_C_rct_only_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_deep5-3551529/tvl_vitbase_C_rct_only_deep5/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_AC_ssvtp_plus_rct_union
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/AC_ssvtp_plus_rct_union-3551524/tvl_vitbase_AC_ssvtp_plus_rct_union/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_AC_ssvtp_plus_rct_deep5
+    datasets: [ssvtp, rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/AC_ssvtp_plus_rct_deep5-3551530/tvl_vitbase_AC_ssvtp_plus_rct_deep5/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_BC_hct_plus_rct_union
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/BC_hct_plus_rct_union-3551525/tvl_vitbase_BC_hct_plus_rct_union/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: combined_BC_hct_plus_rct_deep5
+    datasets: [hct, rct]
+    eval_on: [ssvtp, hct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/BC_hct_plus_rct_deep5-3551531/tvl_vitbase_BC_hct_plus_rct_deep5/checkpoint-acc1.pth
+    eval_combined_pools:
+      - "ssvtp hct"
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  # ===========================================================================
+  # Trajectory-leakage controlled experiment (paper §X main contribution)
+  #
+  # Three-way comparison:
+  #   A = C_rct_only_trajdisjoint : trajectory-disjoint, material-seen
+  #   B = C_rct_only_randomframe  : random-frame (TVL/HCT-style leakage)
+  #   C = C_rct_only_union        : material-disjoint K=20 (REUSE existing ckpt)
+  #
+  # Splits constructed by tools/make_trajectory_split.py (seed=42, test_frac=0.20).
+  # A train: 22576 frames / 1411 trajs; A test: 6352 frames / 397 trajs (disjoint).
+  # B train: 16224 frames / 1411 trajs (28% smaller — design accepted: makes B's
+  #          high score the LOWER BOUND of leakage effect).
+  # B test : 6352 frames sampled from A train trajs (100% leakage by construction).
+  # ===========================================================================
+
+  - name: C_rct_only_trajdisjoint
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_trajdisjoint_union.csv
+    rct_test_csv: test_trajdisjoint_union.csv
+
+  - name: C_rct_only_randomframe
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_randomframe_union.csv
+    rct_test_csv: test_randomframe_union.csv
+
+  # K=20 split seed robustness: same recipe as C_rct_only_union, different seed.
+  # Test seed-to-seed variance on the main RCT material-holdout result.
+  - name: C_rct_only_seed0_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_seed0_union.csv
+    rct_test_csv: test_matholdout_K20_seed0_union.csv
+
+  - name: C_rct_only_seed7_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_seed7_union.csv
+    rct_test_csv: test_matholdout_K20_seed7_union.csv
+
+  # Category-balanced K=20 split variants × 3 seeds.
+  # `_bal_` = test materials sampled to balance category representation
+  # (vs the default "diverse" strategy).
+  - name: C_rct_only_bal_seed42_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_bal_seed42_union.csv
+    rct_test_csv: test_matholdout_K20_bal_seed42_union.csv
+
+  - name: C_rct_only_bal_seed0_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_bal_seed0_union.csv
+    rct_test_csv: test_matholdout_K20_bal_seed0_union.csv
+
+  - name: C_rct_only_bal_seed7_union
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_matholdout_K20_bal_seed7_union.csv
+    rct_test_csv: test_matholdout_K20_bal_seed7_union.csv
+
+  # A2: trajdisjoint training + deep5 frame density.
+  # Test set = FULL frames (test_trajdisjoint_union.csv) — fair comparison vs A1/A3.
+  - name: C_rct_only_trajdisjoint_deep5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_trajdisjoint_deep5.csv
+    rct_test_csv: test_trajdisjoint_union.csv
+
+  # A3: trajdisjoint training + uniform5 frame density (indices 0,4,8,12,15 of 16).
+  - name: C_rct_only_trajdisjoint_uniform5
+    datasets: [rct]
+    eval_on: [ssvtp, hct, rct]
+    rct_train_csv: train_trajdisjoint_uniform5.csv
+    rct_test_csv: test_trajdisjoint_union.csv
+
+  # ===========================================================================
+  # Density mechanism eval (paper §X.b): probes B encoder with 3 frame densities
+  # × 2 trajectory-leakage conditions.
+  #
+  # All eval-only. ckpt path points to B's expected output dir; replace JOBID
+  # once C_rct_only_randomframe.sh finishes:
+  #     ls paper/outputs/ | grep C_rct_only_randomframe
+  # then re-run: python paper/slurm/gen_experiments.py
+  # ===========================================================================
+
+  - name: density_leaked_full
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_leaked_full.csv
+    time: "01:30:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: density_leaked_uniform5
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_leaked_uniform5.csv
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: density_leaked_deep5
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_leaked_deep5.csv
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: density_unleaked_full
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_unleaked_full.csv
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: density_unleaked_uniform5
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_unleaked_uniform5.csv
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+  - name: density_unleaked_deep5
+    datasets: [rct]
+    eval_on: [rct]
+    skip_train: true
+    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_randomframe-3573239/tvl_vitbase_C_rct_only_randomframe/checkpoint-acc1.pth
+    rct_test_csv: test_density_unleaked_deep5.csv
+    time: "01:00:00"
+    cpus: 8
+    mem_per_cpu: 1G
+
+
+# ============================================================================
+# Eval-only reruns (Phase B): rerun eval against existing ckpts with the
+# --multi_positive_vision toggle so RCT tac-vis numbers become readable.
+# Each rerun is ~30min (eval only, no train). Fill in the JOBID in train_ckpt
+# after each training job completes.
+#
+# Usage:
+#   1. Look up jobid: `ls paper/outputs/ | grep <experiment-name>`
+#   2. Replace XXXXX below
+#   3. Regenerate: `python gen_experiments.py`
+#   4. Submit: `sbatch generated/rerun_<name>.sh`
+#
+# Uncomment and fill the entries you want to rerun:
+#
+#  - name: rerun_E_tvl_plus_rct_union_multipos
+#    datasets: [ssvtp, hct, rct]
+#    eval_on: [ssvtp, hct, rct]
+#    skip_train: true
+#    multi_positive_vision: true
+#    train_ckpt: /path/to/workspace/paper/outputs/E_tvl_plus_rct_union-XXXXX/tvl_vitbase_E_tvl_plus_rct_union/checkpoint-acc1.pth
+#    time: "01:00:00"
+#
+#  - name: rerun_C_rct_only_union_multipos
+#    datasets: [rct]
+#    eval_on: [ssvtp, hct, rct]
+#    skip_train: true
+#    multi_positive_vision: true
+#    train_ckpt: /path/to/workspace/paper/outputs/C_rct_only_union-XXXXX/tvl_vitbase_C_rct_only_union/checkpoint-acc1.pth
+#    time: "01:00:00"
+#
+#  - name: rerun_AC_ssvtp_plus_rct_deep5_multipos
+#    datasets: [ssvtp, rct]
+#    eval_on: [ssvtp, hct, rct]
+#    skip_train: true
+#    multi_positive_vision: true
+#    train_ckpt: /path/to/workspace/paper/outputs/AC_ssvtp_plus_rct_deep5-3551530/tvl_vitbase_AC_ssvtp_plus_rct_deep5/checkpoint-acc1.pth
+#    rct_eval_csvs:
+#      - test_matholdout_K20_union.csv
+#      - test_matholdout_K20_union_deep5.csv
+#    time: "01:00:00"
+#
+# ============================================================================
+# Optional follow-ups — uncomment after primary numbers are in.
+# Each adds ~24h of GPU time.
+#
+# Annotation-source ablations (does single annotator beat union?):
+#  - name: E_tvl_plus_rct_wang
+#    datasets: [ssvtp, hct, rct]
+#    eval_on: [ssvtp, hct, rct]
+#    importance_sampling: [0.4, 0.4, 0.2]
+#    rct_train_csv: train_matholdout_K20_wang.csv
+#    rct_test_csv: test_matholdout_K20_wang.csv
+#
+#  - name: E_tvl_plus_rct_shuo
+#    datasets: [ssvtp, hct, rct]
+#    eval_on: [ssvtp, hct, rct]
+#    importance_sampling: [0.4, 0.4, 0.2]
+#    rct_train_csv: train_matholdout_K20_shuo.csv
+#    rct_test_csv: test_matholdout_K20_shuo.csv
+#
+# LLM-vs-human ablation (does the LLM caption gap matter for downstream?):
+#  - name: E_tvl_plus_rct_LLM
+#    datasets: [ssvtp, hct, rct]
+#    eval_on: [ssvtp, hct, rct]
+#    importance_sampling: [0.4, 0.4, 0.2]
+#    rct_train_csv: train_matholdout_K20.csv
+#    rct_test_csv: test_matholdout_K20.csv
+# ============================================================================

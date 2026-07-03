@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use RCT, please cite the paper below."
+title: "RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization"
+authors:
+  - family-names: He
+    given-names: Jingbo
+    affiliation: "TU Dresden & ScaDS.AI Dresden/Leipzig; LASR Lab, TU Dresden"
+  - family-names: "Färber"
+    given-names: Michael
+    affiliation: "TU Dresden & ScaDS.AI Dresden/Leipzig"
+  - family-names: Calandra
+    given-names: Roberto
+    affiliation: "LASR Lab, TU Dresden"
+date-released: 2026-07-02
+url: "https://faerber-lab.github.io/RCT/"
+repository-code: "https://github.com/faerber-lab/RCT"
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: "RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization"
+  authors:
+    - family-names: He
+      given-names: Jingbo
+    - family-names: "Färber"
+      given-names: Michael
+    - family-names: Calandra
+      given-names: Roberto
+  year: 2026
+  doi: "10.48550/arXiv.2606.31694"
+  url: "https://arxiv.org/abs/2606.31694"

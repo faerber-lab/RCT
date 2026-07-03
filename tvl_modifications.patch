@@ -1,0 +1,334 @@
+diff --git a/tvl_enc/loss.py b/tvl_enc/loss.py
+index dbf6eec..a4601e7 100644
+--- a/tvl_enc/loss.py
++++ b/tvl_enc/loss.py
+@@ -15,20 +15,25 @@ class TVLLoss(nn.Module):
+     def __init__(
+         self,
+         active_modalities=[ModalityType.VISION, ModalityType.TACTILE, ModalityType.TEXT],
+-        lang_am_temp=0.05, 
++        lang_am_temp=0.05,
+         use_tac_text_loss=False,
+         similarity_thres=0.9,
+         disable_vision_text_loss=False,
+         disable_tactile_text_loss=False,
++        use_vision_gt_distribution=False,
+     ):
+-        # this loss doesn't work with world size > 1 
++        # this loss doesn't work with world size > 1
+         super(TVLLoss, self).__init__()
+-        self.active_modalities = active_modalities 
++        self.active_modalities = active_modalities
+         self.lang_am_temp = lang_am_temp
+         self.use_tac_text_loss = use_tac_text_loss
+         self.similarity_thres = similarity_thres
+         self.disable_vision_text_loss = disable_vision_text_loss
+         self.disable_tactile_text_loss = disable_tactile_text_loss # this mirrors the decision in imagebind
++        # When True, tactile-vision retrieval uses gt_distribution = V @ V.T so that
++        # samples sharing identical vision (e.g. RCT per-material vision) count as
++        # near-positives. Default False preserves strict-diagonal eval for SSVTP/HCT.
++        self.use_vision_gt_distribution = use_vision_gt_distribution
+ 
+     def tactile_text_loss(self, tactile_features, text_features, logit_scale):
+         text_matrix = text_features @ text_features.T
+@@ -103,6 +108,10 @@ class TVLLoss(nn.Module):
+                 loss, affinity_mat = self.clip_loss(class_a_feat, class_b_feat, logit_scale)
+             if ModalityType.TEXT in {class_a, class_b}:
+                 acc1, acc5 = self.get_acc_from_affinity(affinity_mat, gt_distribution=feature_dict[ModalityType.TEXT] @ feature_dict[ModalityType.TEXT].T)
++            elif self.use_vision_gt_distribution and ModalityType.VISION in {class_a, class_b}:
++                # tactile-vision retrieval with multi-positive ground truth:
++                # samples with identical (or near-identical) vision embedding count as positives.
++                acc1, acc5 = self.get_acc_from_affinity(affinity_mat, gt_distribution=feature_dict[ModalityType.VISION] @ feature_dict[ModalityType.VISION].T)
+             else:
+                 acc1, acc5 = self.get_acc_from_affinity(affinity_mat)
+             losses[f"{class_a}_{class_b}"] = loss 
+diff --git a/tvl_enc/main_pretrain.py b/tvl_enc/main_pretrain.py
+index b2cde09..583ab25 100644
+--- a/tvl_enc/main_pretrain.py
++++ b/tvl_enc/main_pretrain.py
+@@ -35,7 +35,7 @@ from tvl_enc.tvl import ModalityType
+ from loss import TVLLoss
+ 
+ from engine_pretrain import train_one_epoch, evaluate
+-from tacvis import TacVisDataset, TacVisDatasetV2, RGB_AUGMENTS, TAC_AUGMENTS, TAC_AUGMENTS_BG, TAC_AUGMENTS_BG_CJ
++from tacvis import TacVisDataset, TacVisDatasetV2, RCTDataset, RGB_AUGMENTS, TAC_AUGMENTS, TAC_AUGMENTS_BG, TAC_AUGMENTS_BG_CJ
+ 
+ import wandb
+ 
+@@ -77,11 +77,15 @@ def get_args_parser():
+     # Dataset parameters
+     parser.add_argument("--datasets_dir", type=str, default="./.datasets",
+                         help="Directory containing the datasets")
+-    parser.add_argument("--datasets", type=str, nargs="+", default=["ssvtp", "hct"], choices=["ssvtp", "hct"],
++    parser.add_argument("--datasets", type=str, nargs="+", default=["ssvtp", "hct"], choices=["ssvtp", "hct", "rct"],
+                         help="Datasets to use for training and validation")
+     parser.add_argument("--importance_sampling", nargs="+", type=float, default=None, help="Percentage of data draw from each dataset")
+     parser.add_argument("--use_not_contact", action="store_true", default=False, help="Use not contact data (from tacvis v2 dataset)")
+     parser.add_argument("--percent_not_contact", type=float, default=0.1, help="Percentage of not contact data to use (from tacvis v2 dataset)")
++    parser.add_argument("--rct_train_csv", type=str, default="train.csv",
++                        help="CSV filename inside rct/ for training (use variant CSVs for different splits)")
++    parser.add_argument("--rct_test_csv", type=str, default="test.csv",
++                        help="CSV filename inside rct/ for validation")
+     parser.add_argument("--color_jitter", action="store_true", default=False, help="Apply color jitter to the image modality")
+     parser.add_argument("--randomize_crop", action="store_true", default=False, help="Apply randomize_crop to the image modality, only available in tacvis v2 dataset")
+     parser.add_argument("--subtract_background", type=str, default=None, 
+@@ -247,7 +251,38 @@ def main(args):
+ 
+         if args.importance_sampling:
+             sampling_ratios.append(args.importance_sampling[args.datasets.index("hct")])
+-    
++
++    if "rct" in args.datasets:
++        rct_root = os.path.join(args.datasets_dir, "rct")
++        if args.subtract_background is None:
++            rct_tac_augments = TAC_AUGMENTS
++        else:
++            rct_tac_augments = None  # triggers per-sample background subtraction inside loader
++        dataset_train.append(RCTDataset(
++                root_dir=[rct_root], split="train",
++                transform_rgb=RGB_AUGMENTS,
++                modality_types=modality_types,
++                transform_tac=rct_tac_augments,
++                shuffle_text=args.shuffle_text,
++                text_prompt=prompt,
++                replace_synonyms=False,  # RCT has no synonyms.json
++                csv_filename=args.rct_train_csv,
++            )
++        )
++        dataset_val.append(RCTDataset(
++                root_dir=[rct_root], split="val",
++                transform_rgb=RGB_AUGMENTS,
++                modality_types=modality_types,
++                transform_tac=rct_tac_augments,
++                shuffle_text=False,
++                text_prompt=prompt,
++                replace_synonyms=False,
++                csv_filename=args.rct_train_csv,
++            )
++        )
++        if args.importance_sampling:
++            sampling_ratios.append(args.importance_sampling[args.datasets.index("rct")])
++
+     if len(args.datasets) == 1:
+         dataset_train = dataset_train[0]
+         dataset_val = dataset_val[0]
+diff --git a/tvl_enc/tacvis.py b/tvl_enc/tacvis.py
+index 41f4eb3..079c0ea 100644
+--- a/tvl_enc/tacvis.py
++++ b/tvl_enc/tacvis.py
+@@ -675,3 +675,88 @@ class TacVisDataset(Dataset):
+             texts = self.load_text_data(self.get_text_path(img_path))
+             item[ModalityType.TEXT] = texts
+         return item
++
++
++class RCTDataset(TacVisDatasetV2):
++    """RCT (Robot Contact Tactile) dataset.
++
++    Schema matches HCT (url, tactile, tactile_background, caption) but RCT
++    has no contact.json / not_contact.json. The csv is the sole source of
++    truth. Supports csv_filename override to load alternate splits
++    (e.g. material-holdout variants) without needing subdir hierarchy.
++    Vision is the per-material reference photo (~2048x1536), so we use
++    dataset_version='v1' for the load_vision_data center-crop path.
++    """
++
++    def __init__(self, root_dir, transform_rgb: Optional[Callable] = None,
++                 transform_tac: Optional[Callable] = None,
++                 split: str = 'train', train_size: float = 0.9, random_seed: int = 42,
++                 modality_types=[ModalityType.VISION, ModalityType.TACTILE, ModalityType.TEXT],
++                 device: str = 'cpu', rgb_size=[224, 224], tac_size=[224, 224],
++                 im_scale_range=[.12, .18],
++                 shuffle_text: bool = False,
++                 text_prompt="This image gives tactile feelings of ",
++                 replace_synonyms=False, keep_k_synonyms=None,
++                 csv_filename: Optional[str] = None):
++        # Bypass TacVisDatasetV2.__init__ — it forces train.csv/test.csv and
++        # has a contact.json fallback we don't want.
++        self.rgb_size = rgb_size
++        self.tac_size = tac_size
++        self.im_scale_range = im_scale_range
++        self.randomize_crop = False
++        self.replace_synonyms = replace_synonyms
++        self.keep_k_synonyms = keep_k_synonyms
++        self.text_prompt = text_prompt
++        self.shuffle_text = shuffle_text
++        assert split in ["train", "val", "test"], "split must be train, val, or test"
++        self.split = split
++        self.root_dir = root_dir if isinstance(root_dir, list) else [root_dir]
++        self.transform_rgb = transform_rgb
++        self.transform_tac = transform_tac
++        self.device = device
++        self.modality_types = modality_types
++
++        if csv_filename is None:
++            csv_filename = "train.csv" if split in ["train", "val"] else "test.csv"
++
++        print("data_dir: ", self.root_dir)
++        print("split: ", split, "csv:", csv_filename)
++        print("shuffling text: ", self.shuffle_text)
++        print("text prompt: ", self.text_prompt)
++
++        self.data = {"tactile": [], "vision": [], "background": [], "text": []}
++        for data_dir in self.root_dir:
++            split_csv = os.path.join(data_dir, csv_filename)
++            assert os.path.exists(split_csv), f"RCT csv not found: {split_csv}"
++            print("using ", split_csv)
++            with open(split_csv, 'r') as f:
++                reader = csv.reader(f)
++                rows = [row for row in reader][1:]
++                for row in rows:
++                    vision, tactile, background, caption = row
++                    self.data["vision"].append(os.path.join(data_dir, vision))
++                    self.data["tactile"].append(os.path.join(data_dir, tactile))
++                    self.data["background"].append(os.path.join(data_dir, background))
++                    self.data["text"].append(caption)
++
++        # Split: same 90/10 train/val convention as TacVisDatasetV2; test uses all rows.
++        if split in ["train", "val"]:
++            indices = np.arange(len(self.data["vision"]))
++            train_indices, val_indices = train_test_split(
++                indices, train_size=train_size, random_state=random_seed
++            )
++            chosen = train_indices if split == "train" else val_indices
++            self.paths = {k: [self.data[k][i] for i in chosen] for k in self.data}
++        else:
++            self.paths = self.data
++        print(f"RCT {split}: {len(self.paths['vision'])} samples")
++
++    def load_vision_data(self, path: str):
++        # RCT vision is the per-material reference photo (~2048x1536). Use the
++        # v1 path which does a center crop sized to sqrt(2)*im_scale_range[1]*max_side
++        # then resize to 224 — matches the texture-patch framing the model expects.
++        return load_vision_data(
++            path, self.rgb_size, self.im_scale_range,
++            transform_rgb=self.transform_rgb,
++            dataset_version="v1",
++        )
+diff --git a/tvl_enc/tools/visualize_affinity.py b/tvl_enc/tools/visualize_affinity.py
+index 4d5e6c4..57b96a8 100644
+--- a/tvl_enc/tools/visualize_affinity.py
++++ b/tvl_enc/tools/visualize_affinity.py
+@@ -44,8 +44,15 @@ def get_args_parser():
+                         help="Directory containing the datasets")
+     parser.add_argument("--output_dir", type=str, default="vis_dir",
+                         help="Directory to save the output")
+-    parser.add_argument("--datasets", type=str, default="ssvtp", nargs="+", choices=["ssvtp", "hct"],
++    parser.add_argument("--datasets", type=str, default="ssvtp", nargs="+", choices=["ssvtp", "hct", "rct"],
+                         help="Datasets to use for training and validation")
++    parser.add_argument("--rct_test_csv", type=str, default="test.csv",
++                        help="CSV filename inside rct/ to evaluate on (variant splits)")
++    parser.add_argument("--multi_positive_vision", action="store_true", default=False,
++                        help="Enable multi-positive matching for tactile-vision retrieval. "
++                             "Useful for RCT where vision is per-material (many rows share "
++                             "identical vision embedding). Default off preserves strict "
++                             "diagonal eval (matches README protocol).")
+     parser.add_argument('--tactile_model', type=str, default='resnet18', choices=["vit_base_patch16_224", "vit_small_patch16_224", "vit_tiny_patch16_224", "resnet18"], 
+                         help="Tactile encoder model")
+     parser.add_argument("--subtract_background", type=str, default=None, 
+@@ -183,7 +190,25 @@ def main(args):
+                 text_prompt=prompt, 
+             )
+         datasets_eval.append(dataset)
+-    
++    if "rct" in args.datasets:
++        rct_root = os.path.join(args.datasets_dir, "rct")
++        if args.subtract_background is None:
++            tac_augments = tacvis.TAC_PREPROCESS
++        else:
++            tac_augments = None
++        dataset = tacvis.RCTDataset(
++            root_dir=[rct_root],
++            split="train" if args.visualize_train else "test",
++            transform_rgb=tacvis.RGB_AUGMENTS if args.visualize_train else tacvis.RGB_PREPROCESS,
++            transform_tac=tac_augments,
++            modality_types=modality_types,
++            shuffle_text=False,
++            text_prompt=prompt,
++            replace_synonyms=False,
++            csv_filename=args.rct_test_csv,
++        )
++        datasets_eval.append(dataset)
++
+     if len(datasets_eval) == 1:
+         dataset = datasets_eval[0]
+     else:
+@@ -197,16 +222,20 @@ def main(args):
+     else:
+         num_samples = args.num_samples
+ 
++    # Chunked inference: forward CHUNK_SIZE samples at a time, accumulate embeddings,
++    # then build a single feature_dict for retrieval eval. Avoids GPU OOM on large
++    # test pools (originally batch_size = num_samples → 22576-sample forward → 70+GB).
++    CHUNK_SIZE = min(num_samples, 256)
+     data_loader = torch.utils.data.DataLoader(
+         dataset, sampler=sampler,
+-        batch_size=num_samples,
++        batch_size=CHUNK_SIZE,
+     )
+ 
+     model = tvl.TVL(active_modalities=modality_types, tactile_model=args.tactile_model, common_latent_dim=args.common_latent_dim)
+     device = "cuda:0" if torch.cuda.is_available() else "cpu"
+     model.to(device)
+ 
+-    checkpoint = torch.load(args.checkpoint_path, map_location='cpu')
++    checkpoint = torch.load(args.checkpoint_path, map_location='cpu', weights_only=False)
+     missing_keys, unexpected_keys = model.load_state_dict(checkpoint['model'], strict=False)
+     if args.common_latent_dim is None:
+         assert len(unexpected_keys) == 0, f"Unexpected keys found in the checkpoint: {unexpected_keys}"
+@@ -214,21 +243,34 @@ def main(args):
+         assert len(unexpected_keys) <= 2, f"Unexpected keys found in the checkpoint: {unexpected_keys}"
+     model.eval()
+ 
+-    samples = next(iter(data_loader))
+-    for k, v in samples.items():
+-        if isinstance(v, list):
+-            v = v[0]
+-        samples[k] = v.to(device, non_blocking=True).squeeze()
++    # Chunked forward: accumulate per-modality embeddings across mini-batches,
++    # then concat to build the full feature_dict for affinity eval.
++    chunk_outs = []
++    last_logit_scale = None
++    with torch.no_grad(), torch.cuda.amp.autocast():
++        for batch in data_loader:
++            for k, v in list(batch.items()):
++                if isinstance(v, list):
++                    v = v[0]
++                batch[k] = v.to(device, non_blocking=True).squeeze()
++            out = model(batch)
++            chunk_outs.append({m: out[m].detach() for m in modality_types})
++            last_logit_scale = out["logit_scale"]
++
++    # Concatenate features across chunks → final feature_dict
++    out_dict = {m: torch.cat([c[m] for c in chunk_outs], dim=0) for m in modality_types}
++    out_dict["logit_scale"] = last_logit_scale
++    samples = batch  # backwards-compat for visualization code below (last batch only)
+ 
+     with torch.cuda.amp.autocast():
+-        out_dict = model(samples)
+         affinity_matrix = out_dict[modality_types[1]] @ out_dict[modality_types[0]].T
+-    
++
+         print("modality_types: ", modality_types)
+         if not isinstance(args.similarity_thres, list):
+             args.similarity_thres = [args.similarity_thres]
+         for st in args.similarity_thres:
+-            loss_fn = TVLLoss(active_modalities=modality_types, similarity_thres=st)
++            loss_fn = TVLLoss(active_modalities=modality_types, similarity_thres=st,
++                              use_vision_gt_distribution=args.multi_positive_vision)
+             loss_dict = loss_fn(out_dict, logit_scale=out_dict["logit_scale"], output_dict=True)
+             print(f"Evaluating at Similarity Threshold: {st}")
+             print_losses(loss_dict)
+diff --git a/tvl_enc/util/misc.py b/tvl_enc/util/misc.py
+index 0354e34..be037b2 100644
+--- a/tvl_enc/util/misc.py
++++ b/tvl_enc/util/misc.py
+@@ -326,7 +326,7 @@ def load_model(args, model_without_ddp, optimizer, loss_scaler):
+             checkpoint = torch.hub.load_state_dict_from_url(
+                 args.resume, map_location='cpu', check_hash=True)
+         else:
+-            checkpoint = torch.load(args.resume, map_location='cpu')
++            checkpoint = torch.load(args.resume, map_location='cpu', weights_only=False)
+         missing_keys, unexpected_keys = model_without_ddp.load_state_dict(checkpoint['model'], strict=False)
+         print("Missing keys:", missing_keys)
+         print("Unexpected keys:", unexpected_keys)
