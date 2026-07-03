@@ -4,38 +4,998 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization</title>
-<meta name="description" content="RCT — a robot-collected touch–vision–language dataset for tactile generalization. Dataset, code, and project page coming soon.">
-<meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F8F8F5'/%3E%3Crect x='6' y='13' width='20' height='3' rx='1.5' fill='%230E7C7B'/%3E%3Crect x='6' y='18' width='20' height='3' rx='1.5' fill='%23B23E7C'/%3E%3Crect x='6' y='23' width='20' height='3' rx='1.5' fill='%233F9457'/%3E%3C/svg%3E">
+<meta name="description" content="RCT is a robot-collected touch–vision–language dataset with 29,279 tactile frames from full robot presses on 122 industrial reference materials, built around contact sequences and controlled held-out evaluation of tactile generalization.">
+<meta property="og:title" content="RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization">
+<meta property="og:description" content="29,279 tactile frames · 122 materials · 1,832 contact sequences · held-out evaluation across materials, categories, sensors, positions, and presses.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://faerber-lab.github.io/RCT/">
+<meta property="og:url" content="https://faerber-lab.github.io/RCT/">
+<meta property="og:image" content="https://faerber-lab.github.io/RCT/static/images/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RCT dataset — a robot-collected touch–vision–language tactile dataset of full robot presses on industrial reference materials.">
+<meta property="og:site_name" content="RCT Dataset">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://faerber-lab.github.io/RCT/static/images/og-card.jpg">
+<meta name="twitter:image:alt" content="RCT dataset overview.">
+<meta name="author" content="Jingbo He, Michael Färber, Roberto Calandra">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "Dataset",
+  "name": "RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization",
+  "description": "A robot-collected touch–vision–language dataset with 29,279 tactile DIGIT frames in 1,832 contact sequences from full robot presses on 122 industrial reference materials, built for controlled held-out evaluation of tactile generalization.",
+  "url": "https://faerber-lab.github.io/RCT/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sameAs": "https://arxiv.org/abs/2606.31694",
+  "keywords": ["tactile sensing", "DIGIT sensor", "touch-vision-language", "contact sequence", "material recognition", "robot manipulation", "held-out evaluation"],
+  "variableMeasured": ["indentation depth", "contact force |f_z|", "tactile frame", "material descriptor"],
+  "creator": [
+    {"@type": "Person", "name": "Jingbo He", "affiliation": ["TU Dresden & ScaDS.AI Dresden/Leipzig", "LASR Lab, TU Dresden"]},
+    {"@type": "Person", "name": "Michael Färber", "affiliation": "TU Dresden & ScaDS.AI Dresden/Leipzig"},
+    {"@type": "Person", "name": "Roberto Calandra", "affiliation": "LASR Lab, TU Dresden"}
+  ],
+  "distribution": {
+    "@type": "DataDownload",
+    "encodingFormat": "application/zip",
+    "contentUrl": "https://figshare.com/s/a5ed417ba6602ccad0f6"
+  }
+}
+</script>
+<!-- Google Scholar / Highwire citation metadata -->
+<meta name="citation_title" content="RCT: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization">
+<meta name="citation_author" content="He, Jingbo">
+<meta name="citation_author" content="Färber, Michael">
+<meta name="citation_author" content="Calandra, Roberto">
+<meta name="citation_arxiv_id" content="2606.31694">
+<meta name="citation_publication_date" content="2026">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2606.31694">
+<!-- TODO: when the Figshare dataset item is published publicly, replace the review-share link (figshare.com/s/a5ed417ba6602ccad0f6) with its public DOI in the 2 Dataset buttons + download card. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <style>
-  :root{--paper:#F8F8F5;--ink:#1B1D1E;--muted:#5A6065;--teal:#0E7C7B;--magenta:#B23E7C;--green:#3F9457}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-       background:var(--paper);color:var(--ink);
-       font-family:'Archivo',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-       -webkit-font-smoothing:antialiased;padding:2rem;text-align:center}
-  .wrap{max-width:34rem}
-  .tri{display:inline-flex;gap:6px;margin:0 0 1.6rem}
-  .tri i{height:6px;width:38px;border-radius:3px;display:inline-block}
-  .tri i:nth-child(1){background:var(--teal)}
-  .tri i:nth-child(2){background:var(--magenta)}
-  .tri i:nth-child(3){background:var(--green)}
-  h1{font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.02em;line-height:1.15;margin:.2rem 0 .4rem;font-weight:700}
-  h1 .acr{color:var(--teal)}
-  .sub{font-size:1.05rem;line-height:1.5;color:var(--ink);margin:0 auto 1.6rem;max-width:30rem}
-  .soon{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:.8rem;letter-spacing:.14em;
-        text-transform:uppercase;color:var(--muted);border:1px solid #E3E4DF;border-radius:999px;
-        padding:.5rem 1.1rem;display:inline-block}
-  footer{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:.72rem;color:var(--muted);margin-top:2.2rem}
+/* ============================================================
+   RCT project page — design tokens
+   Palette drawn from DIGIT gel illumination (teal / magenta /
+   green on dark gel) set against a quiet lab-paper ground.
+   Display: Archivo · Body: Source Serif 4 · Data: IBM Plex Mono
+   ============================================================ */
+:root{
+  --paper:#F8F8F5;
+  --panel:#FFFFFF;
+  --ink:#1B1D1E;
+  --muted:#5A6065;
+  --line:#E3E4DF;
+  --teal:#0E7C7B;
+  --teal-ink:#0A5A59;
+  --teal-tint:#E3F0EF;
+  --magenta:#B23E7C;
+  --magenta-tint:#F6E7EF;
+  --green:#3F9457;
+  --gel:#241F2E;
+  --code-bg:#F1F2ED;
+  --measure:46rem;
+  --wide:64rem;
+  --display:'Archivo',system-ui,-apple-system,sans-serif;
+  --body:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:1.04rem;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--teal);color:#fff}
+a{color:var(--teal-ink);text-decoration-color:rgba(14,124,123,.4);text-underline-offset:2px}
+a:hover{text-decoration-color:var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:2px}
+img{max-width:100%;height:auto;display:block}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:.08em .35em;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:.5rem 1rem;z-index:99}
+.skip:focus{left:1rem;top:1rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- layout ---------- */
+.wrap{max-width:var(--measure);margin:0 auto;padding:0 1.25rem}
+.wrap-wide{max-width:var(--wide);margin:0 auto;padding:0 1.25rem}
+.section{padding:3.5rem 0 1rem}
+.eyebrow{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--teal-ink);margin:0 0 .7rem;
+}
+h2{font-family:var(--display);font-weight:650;font-size:1.65rem;letter-spacing:-.015em;line-height:1.2;margin:.1rem 0 1rem}
+h3{font-family:var(--display);font-weight:600;font-size:1.12rem;letter-spacing:-.01em;margin:2rem 0 .5rem}
+p{margin:0 0 1.05rem}
+.small{font-size:.9rem;color:var(--muted)}
+.rule{border:0;border-top:1px solid var(--line);margin:3rem auto 0;max-width:var(--wide)}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  background:rgba(248,248,245,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  transform:translateY(-110%);transition:transform .25s ease;
+}
+.topbar.show{transform:translateY(0)}
+.topbar-in{max-width:var(--wide);margin:0 auto;padding:.55rem 1.25rem;display:flex;align-items:center;gap:1.2rem}
+.wordmark{font-family:var(--display);font-weight:700;font-size:1rem;letter-spacing:.01em;color:var(--ink);text-decoration:none}
+.wordmark .tri{display:inline-flex;gap:2px;margin-left:.45rem;vertical-align:2px}
+.tri i{width:9px;height:4px;border-radius:2px;display:inline-block}
+.tri i:nth-child(1){background:var(--teal)}
+.tri i:nth-child(2){background:var(--magenta)}
+.tri i:nth-child(3){background:var(--green)}
+.topnav{margin-left:auto;display:flex;gap:1.1rem;flex-wrap:wrap}
+.topnav a{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--muted)}
+.topnav a:hover{color:var(--teal-ink)}
+
+/* ---------- hero ---------- */
+.hero{padding:4.5rem 0 1.5rem;text-align:center}
+.hero .eyebrow{color:var(--muted)}
+.title{
+  font-family:var(--display);font-weight:700;
+  font-size:clamp(1.9rem,4.4vw,3.05rem);
+  letter-spacing:-.022em;line-height:1.12;margin:.4rem auto 1rem;max-width:56rem;
+}
+.title .acr{color:var(--teal-ink)}
+.tri-rule{display:flex;gap:5px;justify-content:center;margin:0 0 1.4rem}
+.tri-rule i{height:4px;border-radius:2px}
+.tri-rule i:nth-child(1){width:34px;background:var(--teal)}
+.tri-rule i:nth-child(2){width:34px;background:var(--magenta)}
+.tri-rule i:nth-child(3){width:34px;background:var(--green)}
+.authors{font-size:1.05rem;margin:0 0 .2rem}
+.affil{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin:0 0 1.6rem}
+.btnrow{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.8rem}
+.btn{
+  display:inline-flex;align-items:center;gap:.45rem;
+  font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;
+  padding:.52rem 1.05rem;border:1px solid var(--ink);border-radius:999px;
+  color:var(--ink);text-decoration:none;background:transparent;
+  transition:background .15s ease,color .15s ease;
+}
+.btn svg{width:14px;height:14px;flex:none}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-ink);border-color:var(--teal-ink);color:#fff}
+.btn.is-soon{opacity:.5;pointer-events:none;border-style:dashed}
+.btn.is-soon::after{content:"soon";font-size:.58rem;letter-spacing:.08em;margin-left:.1rem;color:var(--muted)}
+.tldr{
+  max-width:44rem;margin:0 auto;font-size:1.08rem;line-height:1.65;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:1.1rem .5rem;
+}
+.tldr b{font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-ink);font-weight:500;margin-right:.5rem}
+
+/* ---------- figures & placeholders ---------- */
+figure{margin:2rem auto}
+figcaption{font-size:.88rem;color:var(--muted);line-height:1.55;margin-top:.7rem;max-width:var(--measure);margin-left:auto;margin-right:auto}
+figcaption b{color:var(--ink);font-weight:600}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.ph{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;
+  min-height:240px;border:1.5px dashed #C9CBC4;border-radius:10px;background:repeating-linear-gradient(-45deg,#FBFBF8,#FBFBF8 12px,#F4F4EF 12px,#F4F4EF 24px);
+  padding:2rem 1.5rem;text-align:center;
+}
+.ph-kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-ink)}
+.ph-label{font-family:var(--display);font-weight:600;font-size:1rem;max-width:30rem}
+.ph-note{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.figgrid{display:grid;grid-template-columns:1fr;gap:1.8rem}
+/* stacked figures: keep each image's native aspect (no crop); cap height so the portrait setup photo fits the page */
+.figgrid figure{margin:0}
+.figgrid .frame img{display:block;margin:0 auto;max-width:100%;max-height:520px;width:auto;height:auto;object-fit:contain}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:1.5rem 0}
+.stat{background:var(--panel);padding:1.05rem 1.1rem}
+.stat .v{font-family:var(--mono);font-weight:500;font-size:1.45rem;letter-spacing:-.02em;display:block}
+.stat .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.indexline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.74rem;color:var(--muted);margin:.4rem 0 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:.16rem .5rem;color:var(--ink)}
+.indexline .arr{color:#B7BAB3}
+
+/* ---------- modality cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.4rem 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem}
+.card h4{font-family:var(--display);font-size:.98rem;font-weight:650;margin:0 0 .4rem;display:flex;align-items:center;gap:.5rem}
+.card h4 .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.card p{font-size:.92rem;line-height:1.6;color:var(--muted);margin:0}
+
+/* ---------- category bars ---------- */
+.catbars{margin:1.2rem 0 .4rem;display:grid;gap:.5rem}
+.catrow{display:grid;grid-template-columns:11.5rem 1fr 2.5rem;align-items:center;gap:.8rem;font-family:var(--mono);font-size:.78rem}
+.catrow .bartrack{height:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.catrow .barfill{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#3BA09B);border-radius:6px 0 0 6px}
+.catrow .n{text-align:right;color:var(--muted)}
+
+/* ---------- press demo ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.6rem;margin:1.8rem 0}
+.panel-kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta);margin:0 0 .8rem}
+.demo-top{display:grid;grid-template-columns:300px 1fr;gap:1.6rem;align-items:center}
+.gelwrap{background:var(--gel);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.gelwrap svg{display:block;width:100%;height:auto;border-radius:6px}
+.gelimg{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--gel)}
+.gelcap{font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;color:var(--muted);margin:.55rem 0 0;text-align:center}
+/* real-data provenance: one material, two modalities (vision + touch) */
+.demo-source{display:flex;gap:1.1rem;align-items:center;margin:.1rem 0 1.5rem;padding-bottom:1.4rem;border-bottom:1px solid var(--line)}
+.demo-source .src-vision{width:128px;height:96px;flex:none;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.demo-source .src-meta{min-width:0}
+.demo-source .src-meta p{margin:0 0 .55rem;font-size:.95rem;line-height:1.55}
+.demo-source .src-tags{display:flex;flex-wrap:wrap;gap:.4rem;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.demo-controls{display:flex;gap:1.1rem;flex-wrap:wrap;align-items:center;margin:.1rem 0 .8rem}
+.ctl{display:inline-flex;align-items:center;gap:.5rem}
+.ctl-k{font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.readouts{display:flex;gap:1.6rem;flex-wrap:wrap;margin:.2rem 0 .9rem}
+.ro .rv{font-family:var(--mono);font-size:1.35rem;font-weight:500;display:block;letter-spacing:-.02em}
+.ro .rk{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--teal);margin:.3rem 0 .2rem}
+.sliderlabels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;color:var(--muted);letter-spacing:.06em}
+.demo-note{font-size:.9rem;color:var(--muted);line-height:1.6;margin:.8rem 0 0}
+.strip-h{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin:1.6rem 0 .7rem;flex-wrap:wrap}
+.strip-h h3{font-family:var(--display);font-size:.98rem;font-weight:650;margin:0}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.modes button{
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;
+  border:0;background:transparent;color:var(--muted);padding:.42rem .9rem;cursor:pointer;
+}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.strip{display:flex;gap:.45rem;overflow-x:auto;padding:.3rem .1rem .5rem}
+.miniwrap{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:none}
+.mini{width:48px;height:36px;border-radius:5px;background:var(--gel) center/cover no-repeat;overflow:hidden;border:0;padding:0;cursor:pointer;display:block}
+.mini.cur{outline:2px solid var(--ink);outline-offset:1.5px}
+.tag{font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;padding:.06rem .32rem;border-radius:4px}
+.t-train{background:var(--teal-tint);color:var(--teal-ink)}
+.t-test{background:var(--magenta-tint);color:var(--magenta)}
+.callout{font-size:.9rem;line-height:1.6;border-left:3px solid var(--magenta);padding:.15rem 0 .15rem .9rem;margin:.9rem 0 0;color:var(--ink)}
+
+/* ---------- decomposition chart ---------- */
+.chart{display:grid;grid-template-columns:1fr;gap:0;margin:.6rem 0 0}
+.bars{display:flex;align-items:flex-end;gap:0;height:230px;padding:0 .5rem}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.barval{font-family:var(--mono);font-size:.95rem;font-weight:500;margin-bottom:.35rem}
+.bar{width:min(96px,70%);border-radius:6px 6px 0 0;height:var(--h)}
+.bar-1{background:#9CCBC8}
+.bar-2{background:#4FA39E}
+.bar-3{background:var(--teal-ink)}
+@media (prefers-reduced-motion:no-preference){
+  .bars.anim .bar{height:6px;transition:height .9s cubic-bezier(.2,.7,.2,1)}
+  .bars.anim.in .bar{height:var(--h)}
+}
+.drop{
+  position:absolute;top:8%;left:calc(100% - 14px);transform:translateX(-50%);
+  font-family:var(--mono);font-size:.72rem;color:var(--magenta);white-space:nowrap;
+}
+.xlabels{display:flex;gap:0;border-top:1px solid var(--line);margin-top:0}
+.xlabels div{flex:1;text-align:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:var(--muted);padding:.6rem .4rem 0;line-height:1.5}
+
+/* ---------- tables ---------- */
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.tbl-scroll .tbl{width:auto;min-width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:.92rem;margin:1rem 0 .4rem}
+.tbl caption{caption-side:top;text-align:left;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-bottom:.55rem}
+.tbl th{font-family:var(--display);font-weight:600;font-size:.84rem;text-align:left;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:.5rem .65rem}
+.tbl td{padding:.48rem .65rem;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:2px solid var(--ink)}
+.tbl .num{font-family:var(--mono);font-size:.84rem;text-align:right;white-space:nowrap}
+.tbl th.num{text-align:right}
+.tbl .best{font-weight:600;color:var(--teal-ink)}
+.tbl .dim{color:var(--muted)}
+
+/* ---------- audit callout ---------- */
+.audit{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.2rem 0}
+.audit .a{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;text-align:center}
+.audit .av{font-family:var(--mono);font-size:1.7rem;font-weight:500;letter-spacing:-.02em;color:var(--magenta);display:block}
+.audit .ak{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.6}
+
+/* ---------- download ---------- */
+.dl{display:grid;grid-template-columns:1.25fr 1fr;gap:1.5rem;align-items:start}
+.dl ul{margin:.4rem 0 0;padding-left:1.1rem}
+.dl li{margin-bottom:.35rem;font-size:.95rem}
+.dlcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.4rem;text-align:center}
+.dlcard .big{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin:.8rem 0 0;word-break:break-all}
+
+/* ---------- citation ---------- */
+.bibwrap{position:relative;margin:1rem 0}
+.bib{
+  background:var(--gel);color:#E8E4F0;border-radius:12px;
+  font-family:var(--mono);font-size:.8rem;line-height:1.65;
+  padding:1.3rem 1.4rem;overflow-x:auto;margin:0;
+}
+.copybtn{
+  position:absolute;top:.7rem;right:.7rem;
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(255,255,255,.1);color:#E8E4F0;border:1px solid rgba(255,255,255,.25);
+  border-radius:6px;padding:.32rem .7rem;cursor:pointer;
+}
+.copybtn:hover{background:rgba(255,255,255,.2)}
+
+/* ---------- footer ---------- */
+footer{margin-top:4rem;border-top:1px solid var(--line);padding:2rem 0 3rem}
+footer .wrap-wide{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+
+/* ---------- responsive ---------- */
+@media (max-width:860px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .cards{grid-template-columns:1fr}
+  .demo-top{grid-template-columns:1fr}
+  .gelwrap{max-width:320px;margin:0 auto}
+  .demo-source{flex-direction:column;align-items:flex-start}
+  .demo-source .src-vision{width:100%;height:auto;aspect-ratio:4/3}
+  .audit{grid-template-columns:1fr}
+  .dl{grid-template-columns:1fr}
+  .catrow{grid-template-columns:8.5rem 1fr 2.2rem}
+  .drop{display:none}
+}
+@media (max-width:480px){
+  .wrap,.wrap-wide{padding:0 1rem}
+  .topbar-in{padding:.55rem 1rem}
+  .section{padding:2.4rem 0 .75rem}
+  .hero{padding:3rem 0 1rem}
+  .panel{padding:1.2rem}
+  .stat{padding:.85rem .9rem}
+  .stat .v{font-size:1.25rem}
+  h2{font-size:1.45rem}
+  .rule{margin-top:2.2rem}
+}
+@media (pointer:coarse){
+  .topnav{gap:1.25rem}
+  .topnav a{padding:.5rem 0;display:inline-block}
+  .modes button{min-height:44px;padding:.6rem 1rem}
+  .copybtn{min-height:44px;padding:.55rem .9rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
-  <main class="wrap">
-    <div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>
-    <h1><span class="acr">RCT</span>: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization</h1>
-    <p class="sub">Dataset, code, and the interactive project page will be released here with the paper.</p>
-    <span class="soon">Coming soon</span>
-    <footer>RCT · 2026</footer>
-  </main>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <a class="wordmark" href="#top">RCT<span class="tri"><i></i><i></i><i></i></span></a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#dataset">Dataset</a>
+      <a href="#findings">Findings</a>
+      <a href="#benchmark">Benchmark</a>
+      <a href="#download">Download</a>
+      <a href="#citation">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="top">
+  <div class="wrap-wide">
+    <p class="eyebrow">Dataset &amp; Benchmark · arXiv preprint · Under review at CoRL 2026</p>
+    <h1 class="title"><span class="acr">RCT</span>: A Robot-Collected Touch–Vision–Language Dataset for Tactile Generalization</h1>
+    <div class="tri-rule" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <!-- Author personal/Scholar links can be added as <a href="…">Name</a> when available -->
+    <p class="authors">Jingbo He<sup>1,2</sup>, Michael Färber<sup>1</sup>, Roberto Calandra<sup>2</sup></p>
+    <p class="affil"><sup>1</sup>TU Dresden &amp; ScaDS.AI Dresden/Leipzig, Dresden, Germany &nbsp;·&nbsp; <sup>2</sup>LASR Lab, TU Dresden, Dresden, Germany</p>
+
+    <div class="btnrow">
+      <a class="btn" href="https://arxiv.org/abs/2606.31694">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        arXiv
+      </a>
+      <a class="btn btn-primary" href="https://figshare.com/s/a5ed417ba6602ccad0f6">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        Dataset
+      </a>
+      <a class="btn" href="https://github.com/faerber-lab/RCT">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg>
+        Code
+      </a>
+      <a class="btn" href="#citation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3-1 5-3 5-7V7a4 4 0 0 0-4 4"/><path d="M14 21c3-1 5-3 5-7V7a4 4 0 0 0-4 4"/></svg>
+        BibTeX
+      </a>
+    </div>
+
+    <p class="tldr"><b>TL;DR</b>Frames from one robot press are near-duplicates. RCT preserves every press as a <em>contact sequence</em>, so tactile models can finally be evaluated on what deployment demands: unseen presses, positions, sensors — and unseen materials.</p>
+  </div>
+</section>
+
+<!-- ================= TEASER ================= -->
+<figure class="wrap-wide">
+  <div class="frame">
+    <img src="static/images/teaser.webp" width="2000" height="771" fetchpriority="high" decoding="async"
+         alt="Overview of the RCT dataset: robot collection with three DIGIT sensors, contact sequences from shallow to deep indentation, the leakage problem in frame-random splits, and the ablation of overlap effects."
+         data-ph="Figure 1 — RCT overview: collection setup, contact sequences, leakage illustration, and overlap ablation"
+         data-kicker="Teaser · export from paper">
+  </div>
+  <figcaption><b>The RCT dataset</b> preserves full contact sequences and enables held-out evaluation across materials, categories, sensors, contact positions, and robot presses.</figcaption>
+</figure>
+
+<!-- ================= AT A GLANCE ================= -->
+<section class="section" id="glance">
+  <div class="wrap-wide">
+    <p class="eyebrow">At a glance</p>
+    <div class="stats">
+      <div class="stat"><span class="v">29,279</span><span class="k">tactile frames</span></div>
+      <div class="stat"><span class="v">122</span><span class="k">materials</span></div>
+      <div class="stat"><span class="v">7</span><span class="k">categories</span></div>
+      <div class="stat"><span class="v">1,832</span><span class="k">contact sequences</span></div>
+      <div class="stat"><span class="v">3</span><span class="k">DIGIT sensors</span></div>
+      <div class="stat"><span class="v">0.10&thinsp;mm</span><span class="k">depth step</span></div>
+      <div class="stat"><span class="v">15–17</span><span class="k">frames per press</span></div>
+      <div class="stat"><span class="v">|f<sub>z</sub>|</span><span class="k">force per frame</span></div>
+    </div>
+    <div class="indexline" aria-label="Every tactile frame is indexed by">
+      <span style="color:var(--muted)">every frame indexed by</span>
+      <span class="chip">material</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">category</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">sensor</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">position</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">sequence</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">depth</span><span class="arr" aria-hidden="true">→</span>
+      <span class="chip">force</span>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= DATASET ================= -->
+<section class="section" id="dataset">
+  <div class="wrap">
+    <p class="eyebrow">The dataset</p>
+    <h2>Full robot presses on 122 industrial reference materials</h2>
+    <p>A robot arm carries a rotating adapter that holds three DIGIT vision-based tactile sensors, so each material is recorded with all three sensors under one protocol. For every material, the robot presses the surface at multiple discrete contact positions; each press is sampled from initial contact to deeper indentation in fixed 0.10&thinsp;mm steps, with contact force recorded at every frame.</p>
+    <p>The central design choice: tactile data is stored as <em>contact sequences</em> — the ordered frames from one press, on one material, with one sensor, at one contact position. Successive frames differ by a single 0.10&thinsp;mm step, which makes them near-duplicate observations of the same physical interaction. Treating the press as the structural unit is what makes controlled held-out evaluation possible.</p>
+  </div>
+
+  <div class="wrap-wide">
+    <div class="figgrid" style="margin-top:1.6rem">
+      <figure style="margin:0">
+        <div class="frame">
+          <img src="static/images/contact_sequence.webp" width="1406" height="674" loading="lazy" decoding="async"
+               alt="One contact sequence: DIGIT frames evolve gradually with indentation depth while measured force increases over the press."
+               data-ph="Figure 2 — One contact sequence: frames evolve gradually with depth while force rises"
+               data-kicker="Export from paper">
+        </div>
+        <figcaption><b>One robot press.</b> DIGIT frames evolve gradually with indentation depth while force increases — adjacent frames are correlated observations of one interaction.</figcaption>
+      </figure>
+      <figure style="margin:0">
+        <div class="frame">
+          <img src="static/images/setup.webp" width="1060" height="1800" loading="lazy" decoding="async"
+               alt="Collection setup: robot arm with a rotating adapter holding three DIGIT tactile sensors above an industrial material sample."
+               data-ph="Figure 4 — Collection setup: robot arm, rotating three-sensor DIGIT adapter, material sample"
+               data-kicker="Photo · export from paper">
+        </div>
+        <figcaption><b>Collection setup.</b> A rotating adapter brings each of the three DIGIT sensors into the same contact pose over Musterkiste industrial reference materials.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Three aligned modalities</h3>
+    <div class="cards">
+      <div class="card">
+        <h4><span class="dot" style="background:var(--teal)"></span>Touch</h4>
+        <p>29,279 DIGIT frames in 1,832 contact sequences, each with indentation depth and per-frame contact force |f<sub>z</sub>|.</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot" style="background:var(--magenta)"></span>Vision</h4>
+        <p>One 2048&times;1536 photograph per material — material identity, deliberately separated from contact state. Retrieval uses a material-level multi-positive criterion.</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot" style="background:var(--green)"></span>Language</h4>
+        <p>Material-level descriptors from a fixed 54-term tactile vocabulary: two independent human annotators who physically touched every material (union is the default target), plus a VLM source (Gemma-3-27B) for scale.</p>
+      </div>
+    </div>
+    <p class="small">Human–human descriptor agreement is moderate (Jaccard 0.294); VLM–human agreement is far lower (0.110 / 0.108) — visual descriptors capture only part of what people report from touch.</p>
+
+    <h3>Material categories</h3>
+    <div class="catbars">
+      <div class="catrow"><span>Paper / Cardboard</span><span class="bartrack"><span class="barfill" style="width:100%"></span></span><span class="n">45</span></div>
+      <div class="catrow"><span>Plastic / Rubber</span><span class="bartrack"><span class="barfill" style="width:73.3%"></span></span><span class="n">33</span></div>
+      <div class="catrow"><span>Metal</span><span class="bartrack"><span class="barfill" style="width:44.4%"></span></span><span class="n">20</span></div>
+      <div class="catrow"><span>Textiles / Leather</span><span class="bartrack"><span class="barfill" style="width:22.2%"></span></span><span class="n">10</span></div>
+      <div class="catrow"><span>Wood / Bamboo / Cork</span><span class="bartrack"><span class="barfill" style="width:15.6%"></span></span><span class="n">7</span></div>
+      <div class="catrow"><span>Crafts</span><span class="bartrack"><span class="barfill" style="width:8.9%"></span></span><span class="n">4</span></div>
+      <div class="catrow"><span>Small Items</span><span class="bartrack"><span class="barfill" style="width:6.7%"></span></span><span class="n">3</span></div>
+    </div>
+    <p class="small">122 industrial reference materials from the Musterkiste sample set (Modulor GmbH). Contact positions 1–4 are densely sampled across all materials; later positions are sparser and reported as metadata.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= FINDINGS ================= -->
+<section class="section" id="findings">
+  <div class="wrap">
+    <p class="eyebrow">Why it matters</p>
+    <h2>The independent unit is the press, not the frame</h2>
+    <p>Within one press, the sensor advances 0.10&thinsp;mm at a time — so a frame-random split routinely places near-duplicate observations of the <em>same physical interaction</em> in both training and test. A model can then retrieve a near-duplicate contact instead of learning a representation that transfers. Try it below.</p>
+  </div>
+
+  <div class="wrap-wide">
+    <!-- ===== interactive press demo ===== -->
+    <div class="panel" id="press-demo">
+      <p class="panel-kicker">Interactive · one real robot press · material_0701420</p>
+
+      <div class="demo-source">
+        <img class="src-vision" src="static/data/material_0701420/vision/material_image.webp"
+             width="128" height="96" loading="lazy" decoding="async"
+             alt="Photograph of material_0701420 — a perforated grid panel — the same material being pressed below.">
+        <div class="src-meta">
+          <p>A real press from the dataset, the <b>same material seen by two modalities</b>: the <em>vision</em> photo of <code>material_0701420</code> (a perforated grid panel), and below, the live <em>touch</em> frames as a DIGIT sensor presses into it — the grid imprints into the gel.</p>
+          <div class="demo-controls">
+            <span class="ctl"><span class="ctl-k">Position</span><span class="modes" id="posSeg" role="group" aria-label="Contact position"></span></span>
+            <span class="ctl"><span class="ctl-k">Sensor</span><span class="modes" id="senSeg" role="group" aria-label="DIGIT sensor"></span></span>
+          </div>
+          <div class="src-tags">
+            <span class="chip">material_0701420</span>
+            <span class="chip" id="frameCountChip">rest + 16 frames · &Delta;0.10&thinsp;mm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-top">
+        <div>
+          <div class="gelwrap">
+            <img id="gelImg" class="gelimg"
+                 src="static/data/material_0701420/frame/sensor_1.webp"
+                 width="640" height="480" decoding="async"
+                 alt="Live DIGIT tactile frame from material_0701420: starts at the no-contact rest frame, then the perforated-grid texture imprints into the gel as the press deepens.">
+          </div>
+          <p class="gelcap" id="gelCap">rest frame · no contact · sensor 1</p>
+        </div>
+        <div>
+          <div class="readouts" aria-live="polite">
+            <div class="ro"><span class="rv" id="roDepth">rest</span><span class="rk">indentation</span></div>
+            <div class="ro"><span class="rv" id="roForce">—</span><span class="rk">|f&#8202;z| · force log</span></div>
+            <div class="ro"><span class="rv" id="roFrame">1 / 17</span><span class="rk">frame</span></div>
+          </div>
+          <label for="depthSlider" class="small" style="font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase">Press deeper</label>
+          <input type="range" id="depthSlider" min="0" max="16" step="1" value="0" aria-label="Press depth: rest frame, then indentation within one press">
+          <div class="sliderlabels"><span>no contact (rest)</span><span>&Delta; = 0.10&thinsp;mm / frame</span><span>1.5&thinsp;mm</span></div>
+          <p class="demo-note">Drag the slider — or click any frame below. It starts at the <b>no-contact rest frame</b>, then steps through the <b>16 real DIGIT contact frames</b> of one press on <code>material_0701420</code>; once in contact, adjacent frames barely change. That is the point: frames within one contact sequence are near-duplicates, and any split that separates them frame-by-frame leaks the interaction itself.</p>
+        </div>
+      </div>
+
+      <div class="strip-h">
+        <h3>Now split this press for evaluation</h3>
+        <div class="modes" role="group" aria-label="Split strategy">
+          <button type="button" id="modeRandom" aria-pressed="true">Frame-random</button>
+          <button type="button" id="modeHoldout" aria-pressed="false">Held-out sequence</button>
+        </div>
+      </div>
+      <div class="strip" id="strip" aria-label="The 17 frames of one press, labeled train or test"></div>
+      <p class="callout" id="splitCallout" role="status" aria-live="polite"></p>
+    </div>
+
+    <!-- ===== decomposition chart ===== -->
+    <div class="panel">
+      <p class="panel-kicker">Decomposing frame-random performance</p>
+      <div class="chart">
+        <div class="bars" id="bars">
+          <div class="barcol">
+            <span class="barval">80.0</span>
+            <div class="bar bar-1" style="--h:80%"></div>
+            <span class="drop">&minus;17.7&thinsp;pp&nbsp;&rarr;</span>
+          </div>
+          <div class="barcol">
+            <span class="barval">62.3</span>
+            <div class="bar bar-2" style="--h:62.3%"></div>
+            <span class="drop">&minus;42.0&thinsp;pp&nbsp;&rarr;</span>
+          </div>
+          <div class="barcol">
+            <span class="barval">20.4</span>
+            <div class="bar bar-3" style="--h:20.4%"></div>
+          </div>
+        </div>
+        <div class="xlabels">
+          <div>Frame-random<br>(full overlap)</div>
+          <div>No contact-sequence<br>overlap</div>
+          <div>No sequence &amp;<br>no material overlap</div>
+        </div>
+      </div>
+      <p class="small" style="margin-top:1rem">Tactile&rarr;text Recall@1 on RCT, one representative held-out split (seed 42). The first drop is measured with the <em>encoder held fixed</em> — only the test pool changes — and an encoder trained directly under the held-out-sequence protocol lands at 62.44%, confirming the gap is the protocol, not a weaker representation. Across three held-out draws, held-out-material R@1 averages 25.1&thinsp;&plusmn;&thinsp;6.1%.</p>
+    </div>
+
+    <!-- ===== TVL/HCT audit ===== -->
+    <div class="wrap" style="padding:0">
+      <h3>The released TVL/HCT split shows the same structure</h3>
+      <p>Auditing the public split with its own files: every HCT test contact sequence also appears in training, and the overlap is exploitable without any learning at all.</p>
+    </div>
+    <div class="audit">
+      <div class="a"><span class="av">279 / 279</span><span class="ak">test contact sequences<br>also present in training</span></div>
+      <div class="a"><span class="av">1 step</span><span class="ak">median gap to the nearest<br>same-sequence training frame</span></div>
+      <div class="a"><span class="av">98.3%</span><span class="ak">top-1 sequence recovery by a<br>training-free raw-pixel nearest neighbor</span></div>
+    </div>
+    <p class="small" style="max-width:var(--measure);margin-left:auto;margin-right:auto">This is an evaluation-protocol result, not a criticism of touch–vision–language learning — RCT uses the same training recipe. It means frame-random retrieval scores should not be read as tactile <em>generalization</em> unless contact-sequence and material overlap are controlled.</p>
+
+    <!-- ===== held-out axes ===== -->
+    <h3 style="margin-top:2.6rem">A held-out sensor is as hard as a held-out material</h3>
+    <div class="tbl-scroll">
+    <table class="tbl">
+      <caption>Held-out axes · RCT-only training · tactile&rarr;vision uses the multi-positive criterion</caption>
+      <thead>
+        <tr><th>Held-out axis (materials seen at train)</th><th class="num">Tac&rarr;text R@1</th><th class="num">Tac&rarr;vis R@1</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Contact position (p5; seen at p1–p4)</td><td class="num best">65.46%</td><td class="num best">74.16%</td></tr>
+        <tr><td>DIGIT sensor instance (d3; seen at d1, d2)</td><td class="num">21.51%</td><td class="num">13.00%</td></tr>
+        <tr><td>Held-out material (K=20; not seen)</td><td class="num">20.35%</td><td class="num">18.87%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="small">Holding out a contact position is easy — the material is still seen elsewhere. Holding out one DIGIT <em>instance</em> is as hard as holding out the material entirely: sensor-instance robustness is its own bottleneck, and honest evaluation needs sensor-disjoint splits.</p>
+
+    <!-- ===== sampling result ===== -->
+    <h3 style="margin-top:2.6rem">Uniformly sampling the press beats using every frame</h3>
+    <div class="tbl-scroll">
+    <table class="tbl">
+      <caption>Training-time frame sampling · same held-out-contact-sequence test pool</caption>
+      <thead>
+        <tr><th>Training density</th><th class="num">Frames</th><th class="num">Tac&rarr;text R@1</th><th class="num">Tac&rarr;vis R@1</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Full press (~16 frames / sequence)</td><td class="num">22,576</td><td class="num">62.44%</td><td class="num">70.95%</td></tr>
+        <tr><td>Deep5 (five deepest frames)</td><td class="num">7,055</td><td class="num">59.52%</td><td class="num">65.96%</td></tr>
+        <tr><td>Uniform5 (five frames, shallow&rarr;deep)</td><td class="num">7,055</td><td class="num best">68.18%</td><td class="num best">78.29%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="small">Covering the press from shallow to deep contact (+5.7&thinsp;pp over full density, at one third of the data) is more useful than densely sampling near-duplicates — consistent with near-duplicates acting as false negatives in contrastive objectives.</p>
+
+    <!-- ===== probes ===== -->
+    <h3 style="margin-top:2.6rem">RCT training improves material structure on unseen materials</h3>
+    <div class="tbl-scroll">
+    <table class="tbl">
+      <caption>Frozen embeddings on K=20 held-out materials</caption>
+      <thead>
+        <tr><th>Encoder</th><th class="num">Separability margin</th><th class="num">Category probe (7-class)</th><th class="num">Hard/soft probe</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Released TVL encoder</td><td class="num">0.048</td><td class="num">34.2%</td><td class="num">52.2%</td></tr>
+        <tr><td>Random init</td><td class="num">0.004</td><td class="num">37.8%</td><td class="num">45.7%</td></tr>
+        <tr><td>RCT encoder</td><td class="num best">0.297</td><td class="num best">49.8%</td><td class="num">52.2%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="small">Category-level material information transfers to unseen materials; binary hardness stays at or below the majority baseline (59%) for every representation — including force features — marking it as an open problem.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= BENCHMARK ================= -->
+<section class="section" id="benchmark">
+  <div class="wrap">
+    <p class="eyebrow">Benchmark protocols</p>
+    <h2>Hold out physically meaningful units</h2>
+    <p>RCT ships split files and a split-generation toolkit for six evaluation settings. Held-out material (K&thinsp;=&thinsp;20) is the primary protocol, because it matches the deployment question: can a robot recognize material properties it has never touched?</p>
+  </div>
+  <div class="wrap-wide">
+    <div class="tbl-scroll">
+    <table class="tbl">
+      <caption>Held-out settings supported by RCT</caption>
+      <thead>
+        <tr><th>Setting</th><th>Held out at test time</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Held-out material</td><td>All sequences of K materials (K = 2, 5, 20)</td><td>Unseen materials</td></tr>
+        <tr><td>Held-out category</td><td>All materials from one top-level category</td><td>Unseen material family</td></tr>
+        <tr><td>Held-out sequence</td><td>Entire contact sequences; materials may be seen</td><td>Sequence overlap</td></tr>
+        <tr><td>Held-out position</td><td>One contact position across materials</td><td>Novel location</td></tr>
+        <tr><td>Held-out sensor</td><td>One DIGIT sensor instance</td><td>Sensor transfer</td></tr>
+        <tr><td class="dim">Frame-random control</td><td class="dim">Random frames; material and sequence overlap</td><td class="dim">Split inflation</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="wrap" style="padding:0;margin-top:1.4rem">
+      <h3>Reporting recommendations</h3>
+      <p>Tactile benchmarks should expose contact-sequence identifiers and report held-out results alongside any frame-random score, stating the level at which test samples are independent of training. For vision-based tactile sensors that level is at least the contact sequence; for manipulation it is usually the material. Because a single K&thinsp;=&thinsp;20 draw is noisy (&plusmn;6.1&thinsp;pp across seeds with diverse selection; 29.8&thinsp;&plusmn;&thinsp;2.9% with category-balanced selection), report the mean and standard deviation over multiple held-out draws rather than a single split.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= DOWNLOAD ================= -->
+<section class="section" id="download">
+  <div class="wrap-wide">
+    <p class="eyebrow">Download</p>
+    <h2>Get the dataset</h2>
+    <div class="dl">
+      <div>
+        <p>The release contains everything needed to reproduce the paper's protocols and to build new ones:</p>
+        <ul>
+          <li>29,279 tactile frames with contact-sequence identifiers</li>
+          <li>Per-frame force signals and indentation depths</li>
+          <li>One 2048&times;1536 photograph per material</li>
+          <li>Material-level descriptor annotations (two human annotators, human-union, and VLM source) over a 54-term vocabulary</li>
+          <li>Material / category / sensor / position metadata</li>
+          <li>Split files for all held-out settings + split-generation and evaluation scripts</li>
+        </ul>
+        <p class="small" style="margin-top:.8rem">License: <a href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>. One material had an ID-format mismatch in early annotator labels; the released metadata already includes the correction.</p>
+      </div>
+      <div class="dlcard">
+        <p style="font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 1rem">Hosted on Figshare</p>
+        <a class="btn btn-primary" href="https://figshare.com/s/a5ed417ba6602ccad0f6">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download RCT
+        </a>
+        <p class="big">figshare.com/s/a5ed417ba6602ccad0f6</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= CITATION ================= -->
+<section class="section" id="citation">
+  <div class="wrap">
+    <p class="eyebrow">Citation</p>
+    <h2>BibTeX</h2>
+    <p class="small">arXiv preprint entry — fill in the ID and author list after the announcement; switch to the CoRL/PMLR entry on acceptance.</p>
+    <div class="bibwrap">
+      <button class="copybtn" id="copyBib" type="button">Copy</button>
+      <span id="copyStatus" class="sr-only" role="status" aria-live="polite"></span>
+<pre class="bib" id="bibtex">@misc{he2026rct,
+  title         = {{RCT}: A Robot-Collected Touch--Vision--Language
+                   Dataset for Tactile Generalization},
+  author        = {Jingbo He and Michael F{\"a}rber and Roberto Calandra},
+  year          = {2026},
+  eprint        = {2606.31694},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2606.31694},
+  url           = {https://arxiv.org/abs/2606.31694},
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap-wide">
+    <span>RCT — Robotic Contact Tactile · 2026</span>
+    <!-- TODO: add a contact address after de-anonymization -->
+    <span>Page design nods to the <a href="https://tactile-vlm.github.io/">TVL</a>, <a href="https://www.matthewtancik.com/nerf">NeRF</a>, and <a href="https://nerfies.github.io/">Nerfies</a> project pages.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- topbar reveal ---------- */
+  var topbar = document.getElementById('topbar');
+  var hero = document.getElementById('top');
+  function onScroll(){
+    if (!topbar) return;
+    var threshold = hero ? hero.offsetTop + hero.offsetHeight * 0.7 : 320;
+    if (window.scrollY > threshold) topbar.classList.add('show');
+    else topbar.classList.remove('show');
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- graceful figure placeholders ---------- */
+  document.querySelectorAll('img[data-ph]').forEach(function(img){
+    function swap(){
+      var ph = document.createElement('div');
+      ph.className = 'ph';
+      ph.innerHTML =
+        '<span class="ph-kicker">' + (img.getAttribute('data-kicker') || 'Figure placeholder') + '</span>' +
+        '<span class="ph-label">' + (img.getAttribute('data-ph') || '') + '</span>' +
+        '<span class="ph-note">drop the exported image at <code>' + img.getAttribute('src') + '</code></span>';
+      img.replaceWith(ph);
+    }
+    if (img.complete && img.naturalWidth === 0) swap();
+    else img.addEventListener('error', swap);
+  });
+
+  /* ---------- press demo: real multi-position / multi-sensor scrubber ----------
+     material_0701420 · every position × DIGIT sensor; contact_frames converted to
+     frame_NN.webp (shallow -> deep). z = robot height in mm (deeper press = lower
+     z); |fz| read per-frame from the raw force log (force_data/position_P_sensor_S
+     .txt). Real data, including sensor noise — a few pairs are not strictly
+     monotonic in force, which is faithful to the dataset. */
+  var DATA = {"1":{"1":{"z":[108.5,108.4,108.3,108.2,108.1,108.0,107.9,107.8,107.7,107.6,107.5,107.4,107.3,107.2,107.1,107.0],"f":[17.36,17.04,17.04,17.74,17.76,17.74,18.44,18.3,18.86,18.9,19.8,20.28,20.2,20.56,21.08,20.68]},"2":{"z":[108.5,108.4,108.3,108.2,108.1,108.0,107.9,107.8,107.7,107.6,107.5,107.4,107.3,107.2,107.1,107.0],"f":[17.84,17.78,18.22,17.5,17.92,17.6,18.02,17.94,18.22,18.22,18.98,18.4,18.98,19.06,18.74,18.84]},"3":{"z":[108.5,108.4,108.3,108.2,108.1,108.0,107.9,107.8,107.7,107.6,107.5,107.4,107.3,107.2,107.1,107.0],"f":[19.72,17.5,17.76,17.46,17.9,17.46,17.76,18.1,17.98,18.28,17.58,18.22,17.92,18.0,18.2,18.94]}},"2":{"1":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[17.0,17.16,17.2,17.76,17.66,18.44,18.6,18.7,18.36,18.9,19.34,19.6,19.96,20.24,20.08,20.64]},"2":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[17.64,17.68,17.7,17.86,18.02,18.38,17.9,17.6,18.08,18.36,17.94,18.22,18.3,18.14,18.16,18.44]},"3":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[17.46,17.22,17.54,17.34,17.4,17.52,17.86,17.8,17.84,17.56,17.92,18.58,18.74,18.24,17.9,18.94]}},"3":{"1":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[22.9,23.14,24.0,24.1,24.58,24.92,24.66,25.7,25.9,26.26,27.24,27.34,28.08,27.76,28.24,29.16]},"2":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[21.44,21.24,21.38,21.8,21.7,22.38,22.56,23.1,23.26,23.46,23.26,23.86,24.68,24.38,24.52,24.86]},"3":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[25.4,20.6,20.78,20.74,21.12,21.34,21.74,22.34,22.16,22.64,22.82,23.2,23.44,23.82,24.04,24.48]}},"4":{"1":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[24.46,21.82,21.5,22.22,22.72,23.46,23.44,23.82,23.88,24.42,24.74,25.34,25.54,26.1,25.94,25.9]},"2":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[19.12,19.98,20.34,20.64,20.12,20.52,20.92,20.68,20.82,21.6,21.58,21.8,21.62,21.94,22.28,22.3]},"3":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[18.9,19.0,18.82,18.74,19.16,19.7,19.54,19.6,19.68,19.84,19.66,20.14,20.26,20.98,20.44,21.08]}},"5":{"1":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[21.68,21.66,22.02,22.04,22.52,23.46,23.56,24.86,24.82,24.8,25.84,26.42,26.08,26.56,27.3,27.42]},"2":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[20.54,20.68,20.84,21.4,20.62,21.48,21.84,21.94,21.92,22.62,22.24,23.34,23.24,23.6,23.72,24.12]},"3":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[18.8,19.44,19.88,20.0,20.38,20.3,20.76,20.54,21.52,21.96,21.76,21.92,22.28,22.84,22.84,23.18]}},"6":{"1":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[17.08,17.66,18.24,18.28,18.44,19.18,19.56,19.32,20.18,20.68,20.3,21.04,21.18,21.4,21.62,22.3]},"2":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[22.3,17.86,17.76,18.56,18.56,18.32,18.26,18.44,18.9,18.9,19.3,19.46,19.32,19.72,19.48,19.86]},"3":{"z":[107.0,106.9,106.8,106.7,106.6,106.5,106.4,106.3,106.2,106.1,106.0,105.9,105.8,105.7,105.6,105.5],"f":[17.02,16.76,17.42,17.28,17.58,17.56,17.98,18.54,18.38,18.74,19.68,19.56,19.64,19.36,20.7,19.06]}}};
+  var DATA_BASE = 'static/data/material_0701420/tactile_data/';
+  var POS = Object.keys(DATA);
+  var SEN = Object.keys(DATA[POS[0]]);
+  var curPos = POS[0], curSen = SEN[0], curFrame = 0, curMode = 'random';
+  var TEST_RANDOM = [3, 6, 9, 12, 15];   /* contact frames 2,5,8,11,14; index 0 is the rest frame (always TRAIN) */
+  var REST_BASE = 'static/data/material_0701420/frame/';
+
+  /* frame index 0 = the no-contact REST frame (per sensor); 1..N = contact frames (shallow -> deep) */
+  function combo(){ return DATA[curPos][curSen]; }
+  function frameCount(){ return combo().z.length + 1; }
+  function isRest(i){ return i === 0; }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function frameURL(p, s, i){
+    return i === 0
+      ? REST_BASE + 'sensor_' + s + '.webp'
+      : DATA_BASE + 'position_' + p + '/sensor_' + s + '/frame_' + pad2(i - 1) + '.webp';
+  }
+  function zAt(i){ return isRest(i) ? null : combo().z[i - 1]; }
+  function forceAt(i){ return isRest(i) ? null : combo().f[i - 1]; }
+  function depthAt(i){ if (isRest(i)) return null; var z = combo().z; return Math.abs(z[0] - z[i - 1]); }
+
+  var roDepth = document.getElementById('roDepth');
+  var roForce = document.getElementById('roForce');
+  var roFrame = document.getElementById('roFrame');
+  var gelImg  = document.getElementById('gelImg');
+  var gelCap  = document.getElementById('gelCap');
+  var slider  = document.getElementById('depthSlider');
+  var strip   = document.getElementById('strip');
+  var frameCountChip = document.getElementById('frameCountChip');
+  var btnRandom = document.getElementById('modeRandom');
+  var btnHoldout = document.getElementById('modeHoldout');
+  var callout = document.getElementById('splitCallout');
+  var minis = [], tags = [];
+
+  if (gelImg){
+    gelImg.addEventListener('error', function(){
+      gelImg.alt = 'tactile frame failed to load';
+      if (gelCap) gelCap.textContent = 'frame unavailable — check static/data/ assets';
+    });
+  }
+
+  /* preload one combo's frames so scrubbing is instant; cache per combo */
+  var preloadCache = {};
+  function preloadCombo(p, s){
+    var key = p + '-' + s;
+    if (preloadCache[key]) return;
+    var n = DATA[p][s].z.length + 1, arr = [];
+    for (var i = 0; i < n; i++){ var im = new Image(); im.src = frameURL(p, s, i); arr.push(im); }
+    preloadCache[key] = arr;
+  }
+
+  function renderDepth(i){
+    var n = frameCount();
+    i = Math.max(0, Math.min(n - 1, i));
+    curFrame = i;
+    if (gelImg) gelImg.src = frameURL(curPos, curSen, i);
+    if (isRest(i)){
+      if (gelCap) gelCap.textContent = 'rest frame · no contact · sensor ' + curSen;
+      if (roDepth) roDepth.textContent = 'rest';
+      if (roForce) roForce.textContent = '—';
+    } else {
+      if (gelCap) gelCap.textContent = 'real DIGIT frame · pos ' + curPos + ' · sensor ' + curSen + ' · z = ' + zAt(i).toFixed(1) + ' mm';
+      if (roDepth) roDepth.textContent = depthAt(i).toFixed(1) + ' mm';
+      var f = forceAt(i);
+      if (roForce) roForce.textContent = (f == null ? '—' : f.toFixed(1) + ' N');
+    }
+    if (roFrame) roFrame.textContent = (i + 1) + ' / ' + n;
+    minis.forEach(function(btn, j){
+      btn.classList.toggle('cur', j === i);
+      btn.setAttribute('aria-pressed', j === i ? 'true' : 'false');
+    });
+  }
+
+  function applyMode(){
+    if (!(btnRandom && btnHoldout && callout)) return;
+    btnRandom.setAttribute('aria-pressed', curMode === 'random' ? 'true' : 'false');
+    btnHoldout.setAttribute('aria-pressed', curMode === 'holdout' ? 'true' : 'false');
+    tags.forEach(function(tag, j){
+      var isTest = (curMode === 'random') ? TEST_RANDOM.indexOf(j) >= 0 : true;
+      tag.textContent = isTest ? 'TEST' : 'TRAIN';
+      tag.className = 'tag ' + (isTest ? 't-test' : 't-train');
+    });
+    if (curMode === 'random'){
+      callout.innerHTML = 'The test frame at 0.5&thinsp;mm has its 0.4&thinsp;mm and 0.6&thinsp;mm neighbors in <em>training</em> &mdash; near-duplicates of the same press on both sides of the split. On RCT this overlap is worth <strong>+17.7&thinsp;pp</strong> of tactile&rarr;text Recall@1, with the encoder held fixed.';
+    } else {
+      callout.innerHTML = 'The entire press is unseen at test time. This is the weakest honest setting; holding out the <em>material</em> as well (RCT’s primary protocol) costs a further <strong>42.0&thinsp;pp</strong>.';
+    }
+  }
+
+  function buildStrip(){
+    if (!strip) return;
+    strip.innerHTML = '';
+    minis = []; tags = [];
+    var n = frameCount();
+    for (var i = 0; i < n; i++){
+      (function(idx){
+        var wrap = document.createElement('div'); wrap.className = 'miniwrap';
+        var mini = document.createElement('button'); mini.type = 'button'; mini.className = 'mini';
+        mini.style.backgroundImage = 'url("' + frameURL(curPos, curSen, idx) + '")';
+        mini.setAttribute('aria-pressed', 'false');
+        mini.setAttribute('aria-label', idx === 0 ? 'Rest frame — no contact' : ('Contact frame ' + idx + ' of ' + (n - 1) + ' — indentation ' + depthAt(idx).toFixed(1) + ' mm'));
+        mini.addEventListener('click', function(){ if (slider) slider.value = String(idx); renderDepth(idx); });
+        var tag = document.createElement('span'); tag.className = 'tag t-train'; tag.textContent = 'TRAIN';
+        wrap.appendChild(mini); wrap.appendChild(tag); strip.appendChild(wrap);
+        minis.push(mini); tags.push(tag);
+      })(i);
+    }
+  }
+
+  function loadCombo(p, s){
+    curPos = p; curSen = s;
+    preloadCombo(p, s);
+    var n = frameCount();
+    curFrame = Math.min(curFrame, n - 1);
+    if (slider){ slider.max = String(n - 1); slider.value = String(curFrame); }
+    if (frameCountChip) frameCountChip.textContent = 'rest + ' + (n - 1) + ' frames · Δ 0.10 mm';
+    buildStrip();
+    renderDepth(curFrame);
+    applyMode();
+  }
+
+  /* build the position / sensor segmented selectors from DATA */
+  function buildSeg(containerId, keys, current, onPick){
+    var box = document.getElementById(containerId);
+    if (!box) return;
+    keys.forEach(function(k){
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+      b.setAttribute('aria-pressed', k === current ? 'true' : 'false');
+      b.addEventListener('click', function(){
+        Array.prototype.forEach.call(box.children, function(c){ c.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        onPick(k);
+      });
+      box.appendChild(b);
+    });
+  }
+  buildSeg('posSeg', POS, curPos, function(k){ loadCombo(k, curSen); });
+  buildSeg('senSeg', SEN, curSen, function(k){ loadCombo(curPos, k); });
+
+  if (slider){
+    slider.addEventListener('input', function(e){ renderDepth(parseInt(e.target.value, 10)); });
+  }
+  if (btnRandom && btnHoldout && callout){
+    btnRandom.addEventListener('click', function(){ curMode = 'random'; applyMode(); });
+    btnHoldout.addEventListener('click', function(){ curMode = 'holdout'; applyMode(); });
+  }
+
+  loadCombo(curPos, curSen);
+
+  /* ---------- decomposition chart: animate on scroll ---------- */
+  var bars = document.getElementById('bars');
+  if (bars){
+    bars.classList.add('anim'); /* collapse-then-grow only when JS runs; no-JS keeps full bars */
+    if ('IntersectionObserver' in window){
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if (en.isIntersecting){ bars.classList.add('in'); io.disconnect(); }
+        });
+      }, {threshold: 0.35});
+      io.observe(bars);
+    } else {
+      bars.classList.add('in');
+    }
+  }
+
+  /* ---------- bibtex copy ---------- */
+  var copyBtn = document.getElementById('copyBib');
+  var bib = document.getElementById('bibtex');
+  var copyStatus = document.getElementById('copyStatus');
+  if (copyBtn && bib){
+    copyBtn.addEventListener('click', function(){
+      var text = bib.textContent;
+      function done(ok){
+        copyBtn.textContent = ok ? 'Copied \u2713' : 'Select & copy';
+        if (copyStatus) copyStatus.textContent = ok ? 'BibTeX copied to clipboard' : 'Copy failed \u2014 select the text manually';
+        setTimeout(function(){ copyBtn.textContent = 'Copy'; if (copyStatus) copyStatus.textContent = ''; }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(true); } catch(e){ done(false); }
+        document.body.removeChild(ta);
+      }
+    });
+  }
+})();
+</script>
 </body>
 </html>
